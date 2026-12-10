@@ -2,11 +2,19 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const PORT = 3001;
-const HOST = '10.0.3.78';
+// Start using start-doras.ps1
+// The server address and port are controlled by HOST and PORT.
+// Press Ctrl+C to stop the server.
+
+const HOST = process.env.HOST || '127.0.0.1';
+const PORT = Number(process.env.PORT || 3001);
+
+
+
 
 const websiteFolder = __dirname;
-const feedbackFile = 'F:\\Work\\DORAS\\DORAS_Feedback.csv';
+const feedbackFile = process.env.FEEDBACK_FILE ||
+    path.join(__dirname, 'local-data', 'DORAS_Feedback.csv');
 
 const columns = [
     'SubmittedAt',

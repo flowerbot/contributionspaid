@@ -4,3 +4,8 @@ Backup of dataDC%20Recoupments.xlk
 data/Backup of DC Receipts.xlk
 data/Backup of DC Balances by Plan Activity SectorClean.xlk
 data/Backup of DC ReceiptsClean.xlk
+# DORAS local configuration
+leaflet_test/start-doras-vm.ps1
+
+# DORAS local feedback data
+leaflet_test/local-data/

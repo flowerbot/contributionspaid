@@ -1,1022 +1,143 @@
 <!DOCTYPE html>
-<!-- to run this on my vm try this in powershell:
- cd C:\Work\GitHub\contributionspaid
-npx --yes http-server . -p 3000 -a 127.0.0.1
 
-OR
-SIMPLE:
-cd C:\Work\GitHub\contributionspaid
-npx --yes http-server . -p 3000 -a 10.0.3.78
-
-
-ALLOWS WRITEBACK OF FEEDBACK:
-
-cd C:\Work\GitHub\contributionspaid\leaflet_test
-node server.js
-find it on:  http://10.0.3.78:3001/
-
-test whether its shut down with:  netstat -ano | findstr :3001
-
-
-
--->
-<html lang="en">
+<html lang="en-AU">
 <head>
-    <meta charset="UTF-8">
-    <title>DORAS Leaflet Test</title>
-
-    <link rel="stylesheet"
-          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-
-<link rel="stylesheet"
-      href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
-
-<link rel="stylesheet"
-      href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-
-
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-
-    <style>
-        body {
-            margin: 0;
-        }
-
-        #map {
-            height: 100vh;
-            width: 100%;
-        }
-
-
-        .doras-legend {
-            background: white;
-            padding: 12px 15px;
-            border-radius: 6px;
-            box-shadow: 0 0 12px rgba(0,0,0,0.2);
-            max-height: calc(100vh - 40px);
-            overflow-y: auto;
-            font: 13px Arial, sans-serif;
-        }
-
-        .doras-legend h3 {
-            margin: 0 0 10px;
-            font-size: 15px;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            margin: 5px 0;
-            gap: 8px;
-        }
-
-        .legend-line {
-            display: inline-block;
-            width: 25px;
-            flex-shrink: 0;
-            border-top: 4px solid;
-        }
-
-        .doras-legend .legend-item a {
-            color: inherit;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .doras-legend .legend-item a::after {
-            content: " ↗";
-            font-size: 11px;
-            color: #777;
-            margin-left: 3px;
-        }
-
-        .doras-legend .legend-item a:hover {
-            color: #0066cc;
-        }
-
-        .doras-legend .legend-item a:hover::after {
-            color: #0066cc;
-        }
-
-        .doras-legend .legend-item a:focus-visible {
-            outline: 2px solid #0066cc;
-            outline-offset: 2px;
-        }
-
-
-        .doras-legend .legend-item.typology-highlight {
-            background: rgba(255, 0, 255, 0.12);
-            box-shadow: 0 0 8px rgba(255, 0, 255, 0.5);
-            border-radius: 4px;
-            transition: background 0.15s, box-shadow 0.15s;
-        }
-
-        #road-search {
-            position: absolute;
-            top: 10px;
-            left: 60px;
-            z-index: 1000;
-            width: min(350px, calc(100% - 80px));
-            font: 14px Arial, sans-serif;
-        }
-
-        #road-search-input {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #aaa;
-            border-radius: 5px;
-            background: white;
-            box-sizing: border-box;
-        }
-
-        #road-search-results {
-            background: white;
-            max-height: 300px;
-            overflow-y: auto;
-            border-radius: 5px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-        }
-
-        #road-search-results:empty {
-            display: none;
-        }
-
-        .road-search-result {
-            display: block;
-            width: 100%;
-            padding: 9px 12px;
-            border: none;
-            border-bottom: 1px solid #eee;
-            background: white;
-            text-align: left;
-            cursor: pointer;
-        }
-
-        .road-search-result:hover,
-        .road-search-result:focus {
-            background: #e8f2ff;
-        }
-
-        .feedback-panel {
-            position: absolute;
-            top: 75px;
-            right: 15px;
-            z-index: 1100;
-            width: 300px;
-            max-width: calc(100% - 30px);
-            max-height: calc(100vh - 100px);
-            overflow-y: auto;
-            background: white;
-            padding: 18px;
-            border-radius: 8px;
-            box-shadow: 0 3px 15px rgba(0,0,0,0.25);
-            font: 14px Arial, sans-serif;
-        }
-
-        .feedback-panel[hidden] {
-            display: none;
-        }
-
-        .feedback-panel h3 {
-            margin-top: 0;
-        }
-
-        .feedback-panel label {
-            display: block;
-            margin-bottom: 12px;
-        }
-
-        .feedback-panel input,
-        .feedback-panel select,
-        .feedback-panel textarea {
-            display: block;
-            width: 100%;
-            margin-top: 5px;
-            padding: 7px;
-            box-sizing: border-box;
-            border: 1px solid #aaa;
-            border-radius: 4px;
-            font: inherit;
-        }
-
-        .feedback-coordinates {
-            color: #666;
-            font-size: 12px;
-            margin-bottom: 15px;
-        }
-
-        .feedback-buttons {
-            display: flex;
-            gap: 10px;
-        }
-
-        .feedback-buttons button {
-            padding: 9px;
-            cursor: pointer;
-        }
-
-        .legend-environment {
-            font-weight: bold;
-            font-size: 13px;
-            margin: 12px 0 6px;
-            padding-bottom: 4px;
-            border-bottom: 1px solid #ddd;
-            color: #333;
-        }
-
-    .leaflet-tile-pane {
-        filter: grayscale(100%) brightness(115%);
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173e49">
+  <title>DORAS Road Classification Review | Tweed Shire Council</title>
+  <style>
+    :root { color-scheme: light; --ink:#20353b; --muted:#52656a; --brand:#174b58; --accent:#d8e8e9; --line:#d8e2e4; --bg:#f4f7f7; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:16px/1.55 Arial, Helvetica, sans-serif; color:var(--ink); background:var(--bg); }
+    header { background:var(--brand); color:white; padding:24px max(20px, calc((100% - 1060px)/2)); }
+    .brand { font-size:14px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; opacity:.9; }
+    .unit-name {
+        font-size: 0.85rem;
+        opacity: 0.85;
+        margin-top: 3px;
+        margin-bottom: 12px;
     }
+    header h1 { margin:8px 0 6px; font-size:clamp(25px, 3.5vw, 36px); line-height:1.2; }
+    header p { margin:0; color:#e4f0f1; }
+    main { max-width:1060px; margin:28px auto; padding:0 20px 35px; }
+    .intro { margin:0 0 24px; max-width:850px; }
+    .map-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:30px; }
+    .card, .instructions, .note { background:white; border:1px solid var(--line); border-radius:12px; }
+    .card { padding:23px; display:flex; flex-direction:column; align-items:flex-start; }
+    .badge { display:inline-block; padding:3px 10px; border-radius:30px; background:var(--accent); color:#174b58; font-size:12px; font-weight:bold; }
+    h2 { font-size:21px; line-height:1.3; margin:12px 0 8px; }
+    h3 { font-size:17px; margin:0 0 9px; }
+    .card p { color:var(--muted); margin:0 0 22px; flex:1; }
+    .button { display:inline-block; padding:12px 19px; background:var(--brand); color:white; font-weight:700; border-radius:7px; text-decoration:none; }
+    .button:hover, .button:focus-visible { background:#0b333e; }
+    .button.secondary { background:white; border:2px solid var(--brand); color:var(--brand); padding:10px 17px; }
+    a:focus-visible { outline:3px solid #e5aa36; outline-offset:3px; }
+    .instructions { padding:24px; }
+    .instructions h2 { margin:0 0 17px; }
+    .steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
+    ul, ol { padding-left:21px; margin:0; }
+    li { margin-bottom:8px; }
+    .note { margin-top:18px; padding:16px 20px; border-left:5px solid #6b9aa3; }
+    .note p { margin:0; }
 
-    .feedback-cluster {
-        background: rgba(255, 0, 255, 0.25);
-        border-radius: 50%;
+    .header-layout {
         display: flex;
+        flex-direction: row;
         align-items: center;
-        justify-content: center;
+        justify-content: space-between;
+        gap: 24px;
     }
 
-    .feedback-cluster-inner {
-        width: 30px;
-        height: 30px;
-        background: rgba(255, 0, 255, 0.55);
-        border: 1px solid rgba(100, 0, 100, 0.7);
-        border-radius: 50%;
-
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        color: #222;
-        font-weight: bold;
-        font-size: 13px;
+    .header-text {
+        flex: 1;
+        min-width: 0;
     }
 
-    </style>
+    .header-logo {
+        display: block;
+        width: 150px;
+        max-height: 90px;
+        height: auto;
+        object-fit: contain;
+        flex-shrink: 0;
+        filter: brightness(0) invert(1);
+    }
+    footer { max-width:1060px; margin:auto; padding:0 20px 28px; color:var(--muted); font-size:13px; }
+    @media(max-width:720px) { .map-grid,.steps { grid-template-columns:1fr; } header { padding:23px 20px; } main { margin-top:20px; } }
+  </style>
 </head>
-
 <body>
+<header>
+  <div class="header-layout">
+    <div class="header-text">
+      <div class="brand">Tweed Shire Council</div>
+    <div class="unit-name">Roads and Stormwater Unit</div>
+      <h1>DORAS Road Classification Review</h1>
+      <p>Explore road typologies and provide feedback on individual road segments.</p>
+    </div>
 
-<div id="map"></div>
+    <img src="tsc-logo.svg"
+         alt="Tweed Shire Council"
+         class="header-logo">
+  </div>
+</header>
+  <main>
+    <p class="intro">The DORAS map displays Council's road network, coloured by assigned road typology. Review the classifications and submit comments where you believe a different classification may be appropriate.</p>
 
+    <section aria-label="Choose a map">
+      <div class="map-grid">
+        <article class="card">
+          <span class="badge">Recommended</span>
+          <h2>Esri Light Gray Canvas</h2>
+          <p>A subdued grey basemap with road and place labels, designed to keep the DORAS classification colours prominent.</p>
+          <a class="button" href="index_esri.html">Open Esri map &rarr;</a>
+        </article>
+        <article class="card">
+          <span class="badge">Alternative</span>
+          <h2>OpenStreetMap</h2>
+          <p>The same DORAS classification and feedback functions, using an OpenStreetMap background displayed in greyscale.</p>
+          <a class="button secondary" href="index_osm.html">Open OpenStreetMap &rarr;</a>
+        </article>
+      </div>
+    </section>
 
-<div id="feedback-panel" class="feedback-panel" hidden>
-    <h3>DORAS Feedback</h3>
-
-    <form id="feedback-form">
-
-        <label>
-            Road name
-            <input type="text" id="fb-road">
-        </label>
-
-        <label>
-            Suggested typology
-            <select id="fb-typology">
-                <option value="">No suggestion</option>
-            </select>
-        </label>
-
-        <label for="fb-existing-typology">
-    Existing typology
-</label>
-
-            <input
-                type="text"
-                id="fb-existing-typology"
-                readonly
-            >
-
-
-        <label>
-            Comment
-            <textarea id="fb-comment" rows="4" required></textarea>
-        </label>
-
-        <label>
-            Your name
-            <input type="text" id="fb-name" required>
-        </label>
-
-        <div class="feedback-coordinates">
-            <span id="fb-coordinates"></span>
+    <section class="instructions" aria-labelledby="instructions-title">
+      <h2 id="instructions-title">How to use the map</h2>
+      <div class="steps">
+        <div>
+          <h3>1. Navigate</h3>
+          <ul>
+            <li>Scroll the mouse wheel, or use the + and &minus; controls, to zoom.</li>
+            <li>Click and drag the map to move around.</li>
+            <li>Use the road search to find a road by name or number.</li>
+          </ul>
         </div>
-
-        <div class="feedback-buttons">
-            <button type="button" id="fb-cancel">Cancel</button>
-            <button type="submit">Submit feedback</button>
+        <div>
+          <h3>2. Review roads</h3>
+          <ul>
+            <li>Use the legend to interpret road typology colours.</li>
+            <li>Click a coloured road segment to inspect its classification and details.</li>
+          </ul>
         </div>
-
-    </form>
-</div>
-
-
-<div id="road-search">
-    <input
-        type="search"
-        id="road-search-input"
-        placeholder="Search street name or road number..."
-        aria-label="Search street name or road number"
-        autocomplete="off"
-    >
-    <div id="road-search-results"></div>
-</div>
-
-<script>
-    // Centre on Tweed Shire
-        const map = L.map('map', {
-            maxZoom: 19
-        }).setView([-28.33, 153.45], 12);
-
-
-   // Clustered feedback markers
-    const feedbackLayer = L.markerClusterGroup({
-        showCoverageOnHover: false,
-        zoomToBoundsOnClick: true,
-        spiderfyOnMaxZoom: true,
-        maxClusterRadius: 40,
-
-        iconCreateFunction: function(cluster) {
-            const count = cluster.getChildCount();
-
-            return L.divIcon({
-                html: `<div class="feedback-cluster-inner">${count}</div>`,
-                className: 'feedback-cluster',
-                iconSize: [40, 40],
-                iconAnchor: [20, 20]
-            });
-        }
-    }).addTo(map);
-
-    // OpenStreetMap basemap
-    L.tileLayer(
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        {
-            attribution: '&copy; OpenStreetMap contributors',
-            maxZoom: 19
-        } 
-/*     L.tileLayer(
-    'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key=YOUR_KEY',
-    {
-        attribution: '&copy; OpenStreetMap contributors, &copy; CARTO',
-        subdomains: 'abcd',
-        maxZoom: 20
-    } */
-).addTo(map);  
-
-
-   // DORAS feedback form
-const feedbackPanel = document.getElementById('feedback-panel');
-const feedbackForm = document.getElementById('feedback-form');
-
-let feedbackMarker = null;
-let feedbackLocation = null;
-// Open feedback form at a selected location
-function openFeedbackForm(latlng, properties = null) {
-
-    feedbackLocation = latlng;
-
-    // Remove previous temporary pin
-    if (feedbackMarker) {
-        map.removeLayer(feedbackMarker);
-    }
-
-    // Drop new pin
-    feedbackMarker = L.marker(latlng).addTo(map);
-
-    // Display coordinates
-    document.getElementById('fb-coordinates').textContent =
-        'Latitude: ' + latlng.lat.toFixed(6) +
-        ' | Longitude: ' + latlng.lng.toFixed(6);
-
-    // Populate road details if a road was clicked
-    document.getElementById('fb-road').value =
-        properties
-            ? String(properties.ROAD_NAME ?? '').trim()
-            : '';
-
-    document.getElementById('fb-existing-typology').value =
-        properties
-            ? String(properties.DORAS_Typology ?? '').trim()
-            : '';
-
-    feedbackPanel.hidden = false;
-}
-
-// Clicking empty map space
-map.on('click', function(e) {
-    openFeedbackForm(e.latlng);
-});
-
-// Cancel feedback
-document.getElementById('fb-cancel').addEventListener('click', function() {
-
-    feedbackPanel.hidden = true;
-
-    if (feedbackMarker) {
-        map.removeLayer(feedbackMarker);
-        feedbackMarker = null;
-    }
-
-    feedbackLocation = null;
-});
-
-// Prevent form interactions from moving the map
-L.DomEvent.disableClickPropagation(feedbackPanel);
-L.DomEvent.disableScrollPropagation(feedbackPanel);
-
-
-// Handle feedback submission
-// Handle feedback submission
-feedbackForm.addEventListener('submit', async function(e) {
-
-    e.preventDefault();
-
-    if (!feedbackLocation) {
-        alert('Please select a location on the map.');
-        return;
-    }
-
-    const feedback = {
-        roadName: document.getElementById('fb-road').value.trim(),
-        existingTypology: document.getElementById('fb-existing-typology').value.trim(),
-        suggestedTypology: typologySelect.value,
-        comment: document.getElementById('fb-comment').value.trim(),
-        submittedBy: document.getElementById('fb-name').value.trim(),
-        latitude: feedbackLocation.lat,
-        longitude: feedbackLocation.lng
-
-
-    };
-
-    try {
-        const response = await fetch('/feedback', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(feedback)
-        });
-
-        if (!response.ok) {
-            throw new Error('Server could not save feedback');
-        }
-
-        alert('Feedback submitted successfully.');
-
-        feedbackPanel.hidden = true;
-        feedbackForm.reset();
-
-        if (feedbackMarker) {
-            map.removeLayer(feedbackMarker);
-            feedbackMarker = null;
-        }
-
-        feedbackLocation = null;
-
-    } catch (error) {
-        console.error('Feedback submission failed:', error);
-        alert('Feedback could not be saved.');
-    }
-});
-
-
-
-// Typology definitions from GeoJSON
-const typologies = new Map();
-let sortedTypologies = [];
-
-const typologySelect = document.getElementById('fb-typology');
-
-const legendItems = new Map();
-
-function highlightLegendTypology(typology) {
-
-    legendItems.forEach(item => {
-        item.classList.remove('typology-highlight');
-    });
-
-    const item = legendItems.get(typology);
-
-    if (item) {
-        item.classList.add('typology-highlight');
-    }
-}
-
-
-
-    // Searchable road segments
-    const searchableRoads = [];
-
-    const searchInput = document.getElementById('road-search-input');
-    const searchResults = document.getElementById('road-search-results');
-
-    function updateRoadSearch() {
-        const query = searchInput.value.trim().toLowerCase();
-
-        searchResults.replaceChildren();
-
-        if (!query) return;
-
-        const matches = searchableRoads
-            .filter(item =>
-                item.name.toLowerCase().includes(query) ||
-                item.number.toLowerCase().includes(query)
-            )
-            .slice(0, 20);
-
-        if (matches.length === 0) {
-            const message = document.createElement('div');
-            message.style.padding = '10px';
-            message.textContent = 'No matching roads';
-            searchResults.appendChild(message);
-            return;
-        }
-
-        matches.forEach(item => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'road-search-result';
-
-            button.textContent =
-                `${item.name || 'Unnamed road'} ` +
-                `(${item.number || 'No road number'})` +
-                ` | ${item.typology}`;
-
-            button.addEventListener('click', () => {
-                const bounds = item.layer.getBounds();
-
-                if (bounds.isValid()) {
-                    map.fitBounds(bounds, {
-                        padding: [40, 40],
-                        maxZoom: 17
-                    });
-                }
-
-                item.layer.openPopup();
-                searchResults.replaceChildren();
-            });
-
-            searchResults.appendChild(button);
-        });
-    }
-
-    searchInput.addEventListener('input', updateRoadSearch);
-
-    // Prevent clicks and scrolling in search results moving the map
-    L.DomEvent.disableClickPropagation(
-        document.getElementById('road-search')
-    );
-
-    L.DomEvent.disableScrollPropagation(
-        document.getElementById('road-search')
-    );
-
-// Map extent layer, accessible to the legend
-let mapExtentLayer;
-
-// Load and display DORAS roads
-// Load complete typology catalogue first
-fetch('DORAS_Typologies.json')
-    .then(response => {
-        if (!response.ok) {
-            throw new Error('Typology catalogue could not be loaded');
-        }
-        return response.json();
-    })
-    .then(records => {
-
-        typologies.clear();
-
-        records.forEach(p => {
-            const name = String(p.Value ?? '').trim();
-
-            if (!name) return;
-
-            typologies.set(name, {
-                name: name,
-                environment: String(p.StreetEnvironment ?? 'Other').trim(),
-                colour: String(p.HexColour ?? '#808080').trim(),
-                sortOrder: Number(p.SortOrder),
-                guidancePage: Number(p.GuidancePage),
-                guidance: String(p.Guidance ?? '').trim()
-            });
-        });
-
-        sortedTypologies = [...typologies.values()]
-            .sort((a, b) =>
-                a.sortOrder - b.sortOrder ||
-                a.name.localeCompare(b.name)
-            );
-
-        // Populate Suggested Typology dropdown
-        typologySelect.replaceChildren();
-
-        const blankOption = document.createElement('option');
-        blankOption.value = '';
-        blankOption.textContent = '-- No typology suggested --';
-        typologySelect.appendChild(blankOption);
-
-        sortedTypologies.forEach(t => {
-            const option = document.createElement('option');
-            option.value = t.name;
-            option.textContent = t.name;
-            typologySelect.appendChild(option);
-        });
-
-        // Now load the road geometry
-        return fetch('DORAS_Classification.json');
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error('Road GeoJSON could not be loaded');
-        }
-        return response.json();
-    })
-    //.then(data => {
-    .then(data => {
-
-
-   
-
-            // Sort typologies using GeoJSON SortOrder
-             sortedTypologies = [...typologies.values()]
-                .sort((a, b) =>
-                    a.sortOrder - b.sortOrder ||
-                    a.name.localeCompare(b.name)
-                );
-
-            // Populate feedback dropdown
-            typologySelect.replaceChildren();
-
-            // Blank option for general feedback
-            const blankOption = document.createElement('option');
-            blankOption.value = '';
-            blankOption.textContent = '-- No typology suggested --';
-            typologySelect.appendChild(blankOption);
-
-            sortedTypologies.forEach(t => {
-                const option = document.createElement('option');
-                option.value = t.name;
-                option.textContent = t.name;
-                typologySelect.appendChild(option);
-            });
-
-
-         mapExtentLayer = L.geoJSON(data, {
-                filter: function(feature) {
-                    return (feature.properties.DORAS_Typology || "")
-                        .trim().toLowerCase() === "map extent";
-                },
-
-                style: {
-                    color: "#D3D3D3",
-                    weight: 2,
-                    opacity: 1
-                }
-            }).addTo(map);
-
-        const roads = L.geoJSON(data, {
-
-            filter: function(feature) {
-        return (feature.properties.DORAS_Typology || "")
-            .trim().toLowerCase() !== "map extent";
-    },
-
-        style: function(feature) {
-            const typology =
-                (feature.properties.DORAS_Typology || "").trim();
-
-            const unclassified =
-                !typology || typology === "Unclassified";
-
-            const mapExtent =
-                typology.toLowerCase() === "map extent";
-
-            return {
-                color: mapExtent
-                    ? "#D3D3D3"
-                    : unclassified
-                        ? "#E8DDB5"
-                        : (typologies.get(typology)?.colour || "#808080"),
-
-                weight: (unclassified || mapExtent) ? 2 : 4,
-                opacity: 1
-            };
-        },
-
-
-            onEachFeature: function(feature, layer) {
-                const p = feature.properties;
-
-
-                layer.on('mouseover', function() {
-                    const typology = String(
-                        feature.properties.DORAS_Typology ?? ''
-                    ).trim();
-
-                    highlightLegendTypology(typology);
-                });
-
-                layer.on('mouseout', function() {
-                    highlightLegendTypology(null);
-                });
-
-                searchableRoads.push({
-                    name: String(p.ROAD_NAME ?? '').trim(),
-                    number: String(p.ROAD_NUMBER ?? '').trim(),
-                    typology: String(p.DORAS_Typology ?? 'Unclassified'),
-                    layer: layer
-                });
-
-                const popup = document.createElement('div');
-
-                [
-                    ['Road name', p.ROAD_NAME],
-                    ['Road number', p.ROAD_NUMBER],
-                    ['Typology', p.DORAS_Typology || 'Unclassified'],
-                    ['Environment', p.DORAS_Environ || '']
-                ].forEach(([label, value]) => {
-                    const row = document.createElement('div');
-                    const heading = document.createElement('strong');
-
-                    heading.textContent = label + ': ';
-                    row.appendChild(heading);
-                    row.appendChild(
-                        document.createTextNode(String(value ?? ''))
-                    );
-
-                    popup.appendChild(row);
-                });
-
-                layer.bindPopup(popup);
-
-                // Open feedback form when road segment is clicked
-                layer.on('click', function(e) {
-
-                    // Prevent the map click handler from also firing
-                    L.DomEvent.stopPropagation(e);
-
-                    openFeedbackForm(e.latlng, feature.properties);
-                });
-            }
-
-
-        }).addTo(map);
-
-        // Zoom to the DORAS road network
-        if (roads.getBounds().isValid()) {
-            map.fitBounds(roads.getBounds());
-        }
-
-        legend.addTo(map);
-    })
-    .catch(error => {
-        console.error('Error loading DORAS:', error);
-    });
-
-
-
-    // Load saved feedback and display it on the map
-    async function loadFeedback() {
-
-        try {
-            const response = await fetch('/feedback', {
-                cache: 'no-store'
-            });
-
-            if (!response.ok) {
-                throw new Error('Could not load feedback');
-            }
-
-            const feedback = await response.json();
-
-            // Remove previously loaded markers
-            feedbackLayer.clearLayers();
-
-            feedback.forEach(item => {
-
-                const lat = Number(item.Latitude);
-                const lng = Number(item.Longitude);
-
-                if (!Number.isFinite(lat) ||
-                    !Number.isFinite(lng) ||
-                    lat < -90 || lat > 90 ||
-                    lng < -180 || lng > 180) {
-                    return;
-                }
-
-                // Create feedback point
-                const marker = L.circleMarker([lat, lng], {
-                    radius: 7,
-                    color: '#222222',
-                    weight: 2,
-                    fillColor: '#FF00FF',
-                    fillOpacity: 0.9
-                });
-
-                // Build popup
-                const popup = document.createElement('div');
-
-                const fields = [
-                    ['Road', item.RoadName],
-                    ['Existing typology', item.ExistingTypology],
-                    ['Suggested typology', item.SuggestedTypology],
-                    ['Comment', item.Comment],
-                    ['Submitted by', item.SubmittedBy],
-                    ['Date', item.SubmittedAt]
-                ];
-
-                fields.forEach(([label, value]) => {
-
-                    if (!value) return;
-
-                    const row = document.createElement('div');
-
-                    const heading = document.createElement('strong');
-                    heading.textContent = label + ': ';
-
-                    row.appendChild(heading);
-                    row.appendChild(
-                        document.createTextNode(String(value))
-                    );
-
-                    popup.appendChild(row);
-                });
-
-                marker.bindPopup(popup);
-
-                // Clicking feedback should not open the submission form
-                marker.on('click', function(e) {
-                    L.DomEvent.stopPropagation(e);
-                });
-
-                marker.addTo(feedbackLayer);
-            });
-
-            console.log(
-                'Feedback records loaded:',
-                feedback.length
-            );
-
-        } catch (error) {
-            console.error('Error loading feedback:', error);
-        }
-    }
-
-
-    // Create DORAS legend
-const legend = L.control({ position: 'bottomright' });
-
-legend.onAdd = function() {
-
-    const div = L.DomUtil.create('div', 'doras-legend');
-
-    const title = document.createElement('h3');
-    title.textContent = 'DORAS Typologies';
-    div.appendChild(title);
-
-// Add typologies in their existing order, with environment headings
-
-    // Build legend from GeoJSON typologies
-    let previousEnvironment = null;
-
-    sortedTypologies.forEach(t => {
-
-        if (t.environment !== previousEnvironment) {
-
-            const heading = document.createElement('div');
-            heading.className = 'legend-environment';
-            heading.textContent = t.environment;
-
-            div.appendChild(heading);
-
-            previousEnvironment = t.environment;
-        }
-
-        const item = document.createElement('div');
-        item.className = 'legend-item';
-
-        legendItems.set(t.name, item);
-
-        const line = document.createElement('span');
-        line.className = 'legend-line';
-        line.style.borderTopColor = t.colour;
-
-        const label = document.createElement('a');
-        label.textContent = t.name;
-
-        if (Number.isInteger(t.guidancePage) && t.guidancePage > 0) {
-            label.href = encodeURI('TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf') + '#page=' + t.guidancePage;
-            label.target = '_blank';
-            label.rel = 'noopener noreferrer';
-        }
-
-        label.title = t.guidance;
-
-        item.appendChild(line);
-        item.appendChild(label);
-
-        div.appendChild(item);
-    });
-
-    // Add Other environment heading
-    const otherHeading = document.createElement('div');
-    otherHeading.className = 'legend-environment';
-    otherHeading.textContent = 'Other';
-    div.appendChild(otherHeading);
-
-    // Add Unclassified
-    const item = document.createElement('div');
-    item.className = 'legend-item';
-
-    const line = document.createElement('span');
-    line.className = 'legend-line';
-    line.style.borderTop = '2px solid #E8DDB5';
-
-    const label = document.createElement('span');
-    label.textContent = 'Unclassified';
-
-    item.appendChild(line);
-    item.appendChild(label);
-    div.appendChild(item);
-
-    // Prevent interacting with legend from moving map
-    L.DomEvent.disableClickPropagation(div);
-    L.DomEvent.disableScrollPropagation(div);
-
-
-
-    const extentToggle = document.createElement('label');
-
-        extentToggle.className = 'legend-item';
-
-        extentToggle.innerHTML = `
-            <input type="checkbox" checked>
-            <span style="
-                display:inline-block;
-                width:25px;
-                border-top:2px solid #D3D3D3;
-            "></span>
-            Map extent
-        `;
-
-        const checkbox = extentToggle.querySelector('input');
-
-    checkbox.addEventListener('change', function() {
-        if (!mapExtentLayer) return;
-
-        if (this.checked) {
-            map.addLayer(mapExtentLayer);
-        } else {
-            map.removeLayer(mapExtentLayer);
-        }
-    });
-
-        div.appendChild(extentToggle);
-
-        // Feedback layer toggle
-        const feedbackToggle = document.createElement('label');
-        feedbackToggle.className = 'legend-item';
-
-        feedbackToggle.innerHTML = `
-            <input type="checkbox" checked>
-            <span style="
-                display:inline-block;
-                width:14px;
-                height:14px;
-                border-radius:50%;
-                background:#FF00FF;
-                border:2px solid #222222;
-                box-sizing:border-box;
-            "></span>
-            Feedback
-        `;
-
-        const feedbackCheckbox = feedbackToggle.querySelector('input');
-
-        feedbackCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                map.addLayer(feedbackLayer);
-            } else {
-                map.removeLayer(feedbackLayer);
-            }
-        });
-
-        div.appendChild(feedbackToggle);
-
-    return div;
-};
-
-//legend.addTo(map);
-
-// Load feedback when the page opens
-loadFeedback();
-
-</script>
-
+        <div>
+          <h3>3. Submit feedback</h3>
+          <ol>
+            <li>Click the relevant map location to open the feedback form.</li>
+            <li>Check the road details and choose a suggested typology if appropriate.</li>
+            <li>Enter your comment and name, then select <strong>Submit feedback</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <aside class="note">
+      <p><strong>Tip:</strong> Drag the feedback form by its <strong>DORAS Feedback</strong> heading to move it away from the map or legend. Both map options use the same road classification data and feedback process.</p>
+    </aside>
+    <aside class="note">
+      <p><strong>About your feedback:</strong> Please explain why a road's existing typology may not reflect its function or surrounding environment. Suggestions are collected for review and do not automatically change a classification.</p>
+    </aside>
+  </main>
+  <footer>DORAS Road Classification Review | Tweed Shire Council</footer>
 </body>
 </html>
