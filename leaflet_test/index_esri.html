@@ -1060,21 +1060,32 @@ fetch(window.DORAS_CONFIG.data.typologies)
 
 
     // Load saved feedback and display it on the map
-    async function loadFeedback() {
+   async function loadFeedback() {
 
-        try {
-            const config = window.DORAS_CONFIG.feedback;
-            const endpoint = config.endpoints[config.mode];
+    try {
+        const config = window.DORAS_CONFIG.feedback;
+        const endpoint = config.endpoints[config.mode];
 
-            const response = await fetch(endpoint, {
-                cache: 'no-store'
-            });
+        // Use real feedback when the server is available
+        const available = await checkFeedbackAvailability();
 
-            if (!response.ok) {
-                throw new Error('Could not load feedback');
-            }
+        // Otherwise use demonstration feedback
+        const demoMode = !available;
 
-            const feedback = await response.json();
+        const feedbackUrl = demoMode
+            ? 'data/sample_feedback.json'
+            : endpoint;
+
+        const response = await fetch(feedbackUrl, {
+            cache: 'no-store'
+        });
+
+        if (!response.ok) {
+            throw new Error('Could not load feedback');
+        }
+
+        const feedback = await response.json();
+
 
             // Remove previously loaded markers
             feedbackLayer.clearLayers();
@@ -1102,6 +1113,18 @@ fetch(window.DORAS_CONFIG.data.typologies)
 
                 // Build popup
                 const popup = document.createElement('div');
+
+                if (demoMode) {
+                    const demoLabel = document.createElement('div');
+
+                    demoLabel.textContent = 'SAMPLE FEEDBACK';
+                    demoLabel.style.fontSize = '11px';
+                    demoLabel.style.fontWeight = 'bold';
+                    demoLabel.style.color = '#a65e00';
+                    demoLabel.style.marginBottom = '6px';
+
+                    popup.appendChild(demoLabel);
+                }
 
                 const fields = [
                     ['Road', item.RoadName],
