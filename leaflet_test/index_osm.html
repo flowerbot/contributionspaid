@@ -950,7 +950,17 @@ fetch(window.DORAS_CONFIG.data.typologies)
             const config = window.DORAS_CONFIG.feedback;
             const endpoint = config.endpoints[config.mode];
 
-            const response = await fetch(endpoint, {
+        // Use real feedback when the server is available
+        const available = await checkFeedbackAvailability();
+
+        // Otherwise use demonstration feedback
+        const demoMode = !available;
+
+        const feedbackUrl = demoMode
+            ? 'data/sample_feedback.json'
+            : endpoint;
+
+        const response = await fetch(feedbackUrl, {
                 cache: 'no-store'
             });
 
@@ -986,6 +996,18 @@ fetch(window.DORAS_CONFIG.data.typologies)
 
                 // Build popup
                 const popup = document.createElement('div');
+
+                if (demoMode) {
+                    const demoLabel = document.createElement('div');
+
+                    demoLabel.textContent = 'SAMPLE FEEDBACK';
+                    demoLabel.style.fontSize = '11px';
+                    demoLabel.style.fontWeight = 'bold';
+                    demoLabel.style.color = '#a65e00';
+                    demoLabel.style.marginBottom = '6px';
+
+                    popup.appendChild(demoLabel);
+                }
 
                 const fields = [
                     ['Road', item.RoadName],
