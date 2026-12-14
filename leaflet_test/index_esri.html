@@ -636,6 +636,11 @@ if (!statusMessage) {
     statusMessage = document.createElement('div');
     statusMessage.id = 'fb-status-message';
     statusMessage.style.marginTop = '10px';
+    statusMessage.style.fontSize = '12px';
+    statusMessage.style.fontStyle = 'italic';
+    statusMessage.style.color = '#a65e00';
+    statusMessage.style.lineHeight = '1.4';
+    statusMessage.style.marginBottom = '8px';
 
     submitButton.before(statusMessage);
 }
