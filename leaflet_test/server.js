@@ -138,6 +138,20 @@ function parseCSV(text) {
 
 const server = http.createServer((req, res) => {
 
+        // Check whether the feedback API is available
+    if (req.method === 'GET' && req.url === '/feedback/status') {
+        res.writeHead(200, {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store'
+        });
+
+        res.end(JSON.stringify({
+            available: true
+        }));
+
+        return;
+    }
+
 
     // Return saved feedback to the Leaflet map
     if (req.method === 'GET' && req.url === '/feedback') {

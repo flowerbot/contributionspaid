@@ -563,6 +563,36 @@ fetch(esriStyleUrl)
 let feedbackMarker = null;
 let feedbackLocation = null;
 // Open feedback form at a selected location
+let feedbackAvailable = false;
+
+async function checkFeedbackAvailability() {
+    const config = window.DORAS_CONFIG.feedback;
+    const endpoint = config.endpoints[config.mode];
+
+    if (!endpoint) return false;
+
+    try {
+        const statusUrl = endpoint.replace(/\/$/, '') + '/status';
+
+        const response = await fetch(statusUrl, {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(3000)
+        });
+
+        if (!response.ok) return false;
+
+        const result = await response.json();
+        return result.available === true;
+
+    } catch {
+        return false;
+    }
+}
+
+
+
+
+
 function openFeedbackForm(latlng, properties = null) {
 
     feedbackLocation = latlng;
@@ -591,7 +621,36 @@ function openFeedbackForm(latlng, properties = null) {
             ? String(properties.DORAS_Typology ?? '').trim()
             : '';
 
+    //feedbackPanel.hidden = false;
+
     feedbackPanel.hidden = false;
+
+// Check whether feedback submission is available
+const submitButton = feedbackForm.querySelector('[type="submit"]');
+
+submitButton.disabled = true;
+
+let statusMessage = document.getElementById('fb-status-message');
+
+if (!statusMessage) {
+    statusMessage = document.createElement('div');
+    statusMessage.id = 'fb-status-message';
+    statusMessage.style.marginTop = '10px';
+
+    submitButton.before(statusMessage);
+}
+
+statusMessage.textContent = 'Checking feedback availability...';
+
+checkFeedbackAvailability().then(available => {
+    feedbackAvailable = available;
+
+    submitButton.disabled = !available;
+
+    statusMessage.textContent = available
+        ? ''
+        : 'DEMO MODE: This form is provided to demonstrate the feedback functionality. Feedback cannot currently be submitted because the feedback service has not been configured or is unavailable.';
+});
 }
 
 // Clicking empty map space
@@ -647,6 +706,11 @@ async function submitDorasFeedback(feedback) {
 feedbackForm.addEventListener('submit', async function(e) {
 
     e.preventDefault();
+
+        if (!feedbackAvailable) {
+        alert('Feedback submission is not available in this demonstration.');
+        return;
+    }
 
     if (!feedbackLocation) {
         alert('Please select a location on the map.');
