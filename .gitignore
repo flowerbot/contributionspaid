@@ -9,3 +9,7 @@ leaflet_test/start-doras-vm.ps1
 
 # DORAS local feedback data
 leaflet_test/local-data/
+
+leaflet_generic/start-webserver-vm.ps1
+leaflet_generic/local-data/
+
