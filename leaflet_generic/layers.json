@@ -11,6 +11,8 @@
             "field": "DORAS_Typology",
             "values": ["map extent"]
         },
+
+    
     "classification": {
         "field": "DORAS_Typology",
         "catalogue": "data/DORAS_Typologies.json",
@@ -45,9 +47,11 @@
             "labelField": "Value",
             "colourField": "HexColour",
             "sortField": "SortOrder",
+            "guidanceDocument": "TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf",
             "guidancePageField": "GuidancePage",
             "guidanceTextField": "Guidance",
             "collapsibleGroups": false
+            
         },
 
         "popup": [

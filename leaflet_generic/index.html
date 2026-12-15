@@ -290,6 +290,34 @@
             font-weight: bold;
         }
 
+
+
+        /* Dynamically generated feedback fields */
+
+        #feedback-fields .feedback-field {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 12px;
+        }
+
+        #feedback-fields .feedback-field label {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        #feedback-fields .feedback-field input,
+        #feedback-fields .feedback-field textarea,
+        #feedback-fields .feedback-field select {
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 0;
+        }
+
+        #feedback-fields .required-marker {
+            color: #c62828;
+            font-weight: bold;
+        }
+
         .feedback-buttons {
             display: flex;
             gap: 10px;
@@ -531,48 +559,26 @@
 
     <form id="feedback-form">
 
-       <label for="fb-road" id="fb-label-name">
-            Road name
-        </label>
-        <input type="text" id="fb-road">
-        <label for="fb-typology" id="fb-label-suggested">
-            Suggested typology
-        </label>
-        <select id="fb-typology">
-            <option value="">No suggestion</option>
-        </select>
-        </label>
+    <!-- Fields generated from config.js -->
+    <div id="feedback-fields"></div>
 
-<label for="fb-existing-typology" id="fb-label-classification">
-    Existing typology
-</label>
-            <input
-                type="text"
-                id="fb-existing-typology"
-                readonly
-            >
+    <!-- Coordinates of selected map location -->
+    <div class="feedback-coordinates">
+        <span id="fb-coordinates"></span>
+    </div>
 
+    <!-- Buttons remain outside dynamic fields -->
+    <div class="feedback-buttons">
+        <button type="button" id="fb-cancel">
+            Cancel
+        </button>
 
-        <label>
-            Comment
-            <textarea id="fb-comment" rows="4" required></textarea>
-        </label>
+        <button type="submit">
+            Submit feedback
+        </button>
+    </div>
 
-        <label>
-            Your name
-            <input type="text" id="fb-name" required>
-        </label>
-
-        <div class="feedback-coordinates">
-            <span id="fb-coordinates"></span>
-        </div>
-
-        <div class="feedback-buttons">
-            <button type="button" id="fb-cancel">Cancel</button>
-            <button type="submit">Submit feedback</button>
-        </div>
-
-    </form>
+</form>
 </div>
 
 
@@ -972,9 +978,7 @@ async function getDropdownOptions(fieldConfig, layerConfig = null) {
         .filter(option => option.value !== '');
 }
 
-const feedbackSelectIds = {
-    suggestedClassification: 'fb-typology'
-};
+
 
 let dropdownRequestId = 0;
 
@@ -991,22 +995,18 @@ async function configureFeedbackSelects(layerConfig = null) {
             continue;
         }
 
-        const elementId = feedbackSelectIds[fieldConfig.id];
-
-        if (!elementId) {
-            console.warn(
-                'No HTML select mapped for:',
-                fieldConfig.id
-            );
-            continue;
-        }
-
-        const select = document.getElementById(elementId);
+        // Find the dynamically generated dropdown
+        const select = feedbackForm.querySelector(
+            `[name="${CSS.escape(fieldConfig.id)}"]`
+        );
 
         if (!select) continue;
 
         select.disabled = true;
-        select.replaceChildren(new Option('Loading options...', ''));
+
+        select.replaceChildren(
+            new Option('Loading options...', '')
+        );
 
         try {
 
@@ -1015,35 +1015,36 @@ async function configureFeedbackSelects(layerConfig = null) {
                 layerConfig
             );
 
-            // Ignore an earlier request if another feature
-            // has been selected in the meantime.
+            // Ignore outdated requests
             if (requestId !== dropdownRequestId) return;
 
             select.replaceChildren();
 
-            const blankOption = new Option(
-                fieldConfig.placeholder || 'No suggestion',
-                ''
+            select.appendChild(
+                new Option(
+                    fieldConfig.placeholder || 'No selection',
+                    ''
+                )
             );
-
-            select.appendChild(blankOption);
 
             options.forEach(option => {
 
-                const item = new Option(
-                    option.label,
-                    option.value
+                select.appendChild(
+                    new Option(
+                        option.label,
+                        option.value
+                    )
                 );
-
-                select.appendChild(item);
             });
+
+            select.disabled = false;
 
         } catch (error) {
 
             if (requestId !== dropdownRequestId) return;
 
             console.error(
-                'Error loading dropdown options:',
+                'Error loading dropdown:',
                 fieldConfig.id,
                 error
             );
@@ -1052,11 +1053,7 @@ async function configureFeedbackSelects(layerConfig = null) {
                 new Option('Options unavailable', '')
             );
 
-        } finally {
-
-            if (requestId === dropdownRequestId) {
-                select.disabled = false;
-            }
+            select.disabled = true;
         }
     }
 }
@@ -1268,6 +1265,7 @@ function createLayerLegend(layerConfig, catalogueRecords = []) {
             labelField,
             colourField,
             sortField,
+            guidanceDocument,
             guidancePageField,
             guidanceTextField
         } = legendConfig;
@@ -1329,7 +1327,7 @@ function createLayerLegend(layerConfig, catalogueRecords = []) {
 
             const hasGuidance = Number.isInteger(page) &&
                 page > 0 &&
-                !!window.MAP_CONFIG?.data?.guidance;
+                !!guidanceDocument;
 
             const label = document.createElement(
                 hasGuidance ? 'a' : 'span'
@@ -1340,33 +1338,21 @@ function createLayerLegend(layerConfig, catalogueRecords = []) {
 
             // Optional guidance links
             if (hasGuidance) {
-
-                if (
-                    Number.isInteger(page) &&
-                    page > 0 &&
-                    window.MAP_CONFIG?.data?.guidance
-                ) {
-
-                    label.href =
-                        encodeURI(
-                            window.MAP_CONFIG.data.guidance
-                        ) + '#page=' + page;
-
-                    label.target = '_blank';
-                    label.rel = 'noopener noreferrer';
-                    label.classList.add('legend-guidance-link');
-                }
+                label.href = encodeURI(guidanceDocument) + '#page=' + page;
+                label.target = '_blank';
+                label.rel = 'noopener noreferrer';
+                label.classList.add('legend-guidance-link');
             }
 
-            if (guidanceTextField) {
-                label.title =
-                    String(record[guidanceTextField] ?? '');
-            }
+                        if (guidanceTextField) {
+                            label.title =
+                                String(record[guidanceTextField] ?? '');
+                        }
 
-            item.appendChild(symbol);
-            item.appendChild(label);
-            container.appendChild(item);
-        });
+                        item.appendChild(symbol);
+                        item.appendChild(label);
+                        container.appendChild(item);
+                    });
 
         return container;
     }
@@ -1747,136 +1733,133 @@ fetch(esriStyleUrl)
 
     function configureFeedbackForm() {
 
-        const config = window.MAP_CONFIG.feedback.form;
-        if (!config) return;
+    const config = window.MAP_CONFIG.feedback.form;
+    if (!config) return;
 
-        // Existing HTML inputs mapped to configuration IDs
-        const fieldIds = {
-            featureName: 'fb-road',
-            existingClassification: 'fb-existing-typology',
-            suggestedClassification: 'fb-typology',
-            comment: 'fb-comment',
-            submittedBy: 'fb-name'
-        };
+    const container =
+        document.getElementById('feedback-fields');
 
-        const labelIds = {
-            featureName: 'fb-label-name',
-            existingClassification: 'fb-label-classification',
-            suggestedClassification: 'fb-label-suggested'
-        };
+    if (!container) return;
 
-        const configuredFields = new Map(
-            config.fields.map(field => [field.id, field])
-        );
+    container.replaceChildren();
 
-        Object.entries(fieldIds).forEach(([key, inputId]) => {
+    // Preserve existing HTML IDs for compatibility
+    // with the current feedback submission code.
+    const legacyIds = {
+        featureName: 'fb-road',
+        existingClassification: 'fb-existing-typology',
+        suggestedClassification: 'fb-typology',
+        comment: 'fb-comment',
+        submittedBy: 'fb-name'
+    };
 
-            const input = document.getElementById(inputId);
-            if (!input) return;
+    config.fields.forEach(field => {
 
-            const field = configuredFields.get(key);
+        if (!field.id) return;
 
-            const label = labelIds[key]
-                ? document.getElementById(labelIds[key])
-                : input.closest('label') ||
-                document.querySelector(`label[for="${inputId}"]`);
+        const supportedTypes = [
+            'text',
+            'textarea',
+            'select'
+        ];
 
-            // Hide fields omitted from configuration
-                if (!field) {
-                    if (label) {
-                        label.style.display = 'none';
-                    } else {
-                        input.style.display = 'none';
-                    }
-
-                    input.required = false;
-                    input.disabled = true;
-                    input.value = '';
-                    return;
-                }
-
-            // Restore configured fields
-            if (label) {
-                label.style.display = '';
-            }
-
-            input.style.display = '';
-            input.disabled = false;
-
-            input.required = field.required === true;
-
-
-            // Show an asterisk beside required field labels
-            if (label) {
-
-                // Remove any previously added asterisk
-                label.querySelector('.required-marker')?.remove();
-
-                if (field.required === true) {
-
-                    const marker = document.createElement('span');
-                    marker.className = 'required-marker';
-                    marker.textContent = ' *';
-                    marker.setAttribute('aria-hidden', 'true');
-
-                    // Insert after the label text, before any nested input
-                    if (label.contains(input)) {
-                        label.insertBefore(marker, input);
-                    } else {
-                        label.appendChild(marker);
-                    }
-                }
-            }
-
-            // Apply configured placeholder text
-            input.placeholder = field.placeholder ?? '';
-
-            // applies it to all optional fields, disabled for now
-            //input.placeholder = field.placeholder ??
-            //(field.required === true ? '' : 'Optional');
-
-            if ('readOnly' in field && 'readOnly' in input) {
-                input.readOnly = field.readOnly === true;
-            }
-
-            // Update labels
-            if (label && field.label) {
-
-                if (label.contains(input)) {
-
-                    const textNode = Array.from(label.childNodes)
-                        .find(node => node.nodeType === Node.TEXT_NODE);
-
-                    if (textNode) {
-                        textNode.textContent = field.label + ' ';
-                    }
-
-                } else {
-                    label.textContent = field.label;
-                }
-            }
-        });
-
-        // Optional privacy notice
-        let notice = document.getElementById('fb-privacy-notice');
-
-        if (!notice) {
-            notice = document.createElement('div');
-            notice.id = 'fb-privacy-notice';
-            notice.className = 'feedback-privacy-notice';
-
-            feedbackForm.querySelector('.feedback-buttons')
-                .before(notice);
+        if (!supportedTypes.includes(field.type)) {
+            console.warn(
+                'Unsupported feedback field type:',
+                field.type
+            );
+            return;
         }
 
-        notice.textContent = config.privacyNotice || '';
-        notice.hidden = !config.privacyNotice;
+        // Create a container for this field
+        const wrapper = document.createElement('div');
+        wrapper.className = 'feedback-field';
+
+        // Create the label
+        const label = document.createElement('label');
+
+        const inputId =
+            legacyIds[field.id] || 'fb-' + field.id;
+
+        label.htmlFor = inputId;
+        label.textContent = field.label || field.id;
+
+        // Required field indicator
+        if (field.required === true) {
+
+            const marker = document.createElement('span');
+
+            marker.className = 'required-marker';
+            marker.textContent = ' *';
+            marker.setAttribute('aria-hidden', 'true');
+
+            label.appendChild(marker);
+        }
+
+        // Create the appropriate input
+        let input;
+
+        switch (field.type) {
+
+            case 'textarea':
+                input = document.createElement('textarea');
+                input.rows = field.rows || 4;
+                break;
+
+            case 'select':
+                input = document.createElement('select');
+                break;
+
+            default:
+                input = document.createElement('input');
+                input.type = 'text';
+        }
+
+        input.id = inputId;
+        input.name = field.id;
+
+        input.required = field.required === true;
+
+        if (field.type !== 'select') {
+            input.placeholder = field.placeholder || '';
+        }
+
+        if (
+            field.readOnly === true &&
+            field.type !== 'select'
+        ) {
+            input.readOnly = true;
+        }
+
+        // Add label and input
+        wrapper.appendChild(label);
+        wrapper.appendChild(input);
+
+        container.appendChild(wrapper);
+    });
+
+    // Optional privacy notice
+    let notice =
+        document.getElementById('fb-privacy-notice');
+
+    if (!notice) {
+
+        notice = document.createElement('div');
+        notice.id = 'fb-privacy-notice';
+        notice.className = 'feedback-privacy-notice';
+
+        feedbackForm.querySelector('.feedback-buttons')
+            .before(notice);
     }
+
+    notice.textContent = config.privacyNotice || '';
+    notice.hidden = !config.privacyNotice;
+}
 
 
     configureFeedbackForm();
 
-//TODO: LOOK AT THIS
+
     document.getElementById('feedback-title').textContent =
     window.MAP_CONFIG.feedback.title || 'Map Feedback';
 
@@ -1951,6 +1934,7 @@ fetch(esriStyleUrl)
 
 let feedbackMarker = null;
 let feedbackLocation = null;
+let selectedFeedbackLayerId = null;
 // Open feedback form at a selected location
 let feedbackAvailable = false;
 
@@ -2026,6 +2010,9 @@ function openFeedbackForm(
 
     feedbackLocation = latlng;
 
+    // Remember which layer the feedback relates to
+    selectedFeedbackLayerId = layerConfig?.id || null;
+
     // Remove previous temporary pin
     if (feedbackMarker) {
         map.removeLayer(feedbackMarker);
@@ -2040,20 +2027,30 @@ function openFeedbackForm(
         ' | Longitude: ' + latlng.lng.toFixed(6);
 
     // Populate feature details using configured attribute mappings
+
+
+       // Populate fields from the selected feature
+
         const fieldMappings = feedbackConfig?.fields || {};
 
-        const nameField = fieldMappings.name;
-        const classificationField = fieldMappings.classification;
+        const featureFields = {
+            featureName: fieldMappings.name,
+            existingClassification: fieldMappings.classification
+        };
 
-        document.getElementById('fb-road').value =
-            properties && nameField
-                ? String(properties[nameField] ?? '').trim()
-                : '';
+        Object.entries(featureFields).forEach(([fieldId, attribute]) => {
 
-        document.getElementById('fb-existing-typology').value =
-            properties && classificationField
-                ? String(properties[classificationField] ?? '').trim()
-                : '';
+            const input = feedbackForm.querySelector(
+                `[name="${CSS.escape(fieldId)}"]`
+            );
+
+            if (!input) return;
+
+            input.value =
+                properties && attribute
+                    ? String(properties[attribute] ?? '').trim()
+                    : '';
+        });
 
     //feedbackPanel.hidden = false;
 
@@ -2108,11 +2105,36 @@ document.getElementById('fb-cancel').addEventListener('click', function() {
     }
 
     feedbackLocation = null;
+
+    selectedFeedbackLayerId = null;
 });
 
 // Prevent form interactions from moving the map
 L.DomEvent.disableClickPropagation(feedbackPanel);
 L.DomEvent.disableScrollPropagation(feedbackPanel);
+
+
+
+function collectFeedbackFields() {
+
+    const fields = {};
+
+    const configuredFields =
+        window.MAP_CONFIG.feedback?.form?.fields || [];
+
+    configuredFields.forEach(fieldConfig => {
+
+        const input = feedbackForm.elements.namedItem(
+            fieldConfig.id
+        );
+
+        if (!input || input.disabled) return;
+
+        fields[fieldConfig.id] = input.value.trim();
+    });
+
+    return fields;
+}
 
 
 async function submitMapFeedback(feedback) {
@@ -2156,15 +2178,25 @@ feedbackForm.addEventListener('submit', async function(e) {
         return;
     }
 
+    // Read a configured field, returning an empty string
+    // if the field is not present in the form.
+    function getFeedbackValue(fieldId) {
+
+        const input = feedbackForm.querySelector(
+            `[name="${CSS.escape(fieldId)}"]`
+        );
+
+        return input ? input.value.trim() : '';
+    }
+
+  // Build generic feedback submission
     const feedback = {
-        roadName: document.getElementById('fb-road').value.trim(),
-        existingTypology: document.getElementById('fb-existing-typology').value.trim(),
-        suggestedTypology: typologySelect.value,
-        comment: document.getElementById('fb-comment').value.trim(),
-        submittedBy: document.getElementById('fb-name').value.trim(),
         latitude: feedbackLocation.lat,
-        longitude: feedbackLocation.lng
+        longitude: feedbackLocation.lng,
+        layerId: selectedFeedbackLayerId,
+        fields: collectFeedbackFields()
     };
+
 
     try {
 
@@ -2179,6 +2211,8 @@ feedbackForm.addEventListener('submit', async function(e) {
         }
 
         feedbackLocation = null;
+
+        selectedFeedbackLayerId = null;
 
         setTimeout(() => {
             alert('Feedback submitted successfully.');
@@ -2379,14 +2413,38 @@ let mapExtentLayer;
                     popup.appendChild(demoLabel);
                 }
 
-                const fields = [
-                    ['Road', item.RoadName],
-                    ['Existing typology', item.ExistingTypology],
-                    ['Suggested typology', item.SuggestedTypology],
-                    ['Comment', item.Comment],
-                    ['Submitted by', item.SubmittedBy],
-                    ['Date', item.SubmittedAt]
-                ];
+
+                // Read feedback field display configuration
+                const configuredFields =
+                    window.MAP_CONFIG.feedback?.form?.fields || [];
+
+                const fieldConfigs = new Map(
+                    configuredFields.map(field => [field.id, field])
+                );
+
+                // Build popup rows from submitted fields
+                const fields = Object.entries(item.fields || {})
+                    .filter(([key]) => {
+
+                        const config = fieldConfigs.get(key);
+
+                        // Hide fields explicitly excluded from popups
+                        return config?.showInPopup !== false;
+                    })
+                    .map(([key, value]) => {
+
+                        const config = fieldConfigs.get(key);
+
+                        return [
+                            config?.label || key,
+                            value
+                        ];
+                    });
+
+                // Add submission date
+                fields.push(['Date', item.SubmittedAt]);
+
+
 
                 fields.forEach(([label, value]) => {
 

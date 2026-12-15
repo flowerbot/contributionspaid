@@ -1,5 +1,5 @@
 /*
- * DORAS ROAD CLASSIFICATION REVIEW
+ * GENERIC LEAFLET MAP CONFIGURATION
  * Application Configuration
  *
  * Update this file when moving the application
@@ -15,15 +15,6 @@ window.MAP_CONFIG = {
         defaultCentre: [-28.33, 153.45],
         defaultZoom: 12,
         maxZoom: 19
-    },
-
-    // DATA FILES
-    // typologies inform the styling of the roads, and guidance provides a link to the relevant page in the PDF
-    data: {
-        roads: "data/DORAS_Classification.json",
-        typologies: "data/DORAS_Typologies.json",
-        guidance:
-            "TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf"
     },
 
     // FEEDBACK
@@ -138,13 +129,27 @@ window.MAP_CONFIG = {
                     label: "Comment",
                     required: true
                 },
+                {
+                    id: "priority",
+                    type: "select",
+                    label: "Priority",
+                    source: "static",
+                    options: [
+                        "Low",
+                        "Medium",
+                        "High"
+                    ],
+                    required: false,
+                    placeholder: "Select priority"
+                },
             {
                     id: "submittedBy",
                     type: "text",
                     label: "Name",
                     source: "static",
                     readOnly: false,
-                    placeholder: "Optional"
+                    placeholder: "Optional",
+                    showInPopup: false
                 },
 
 

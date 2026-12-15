@@ -18,13 +18,10 @@ const feedbackFile = process.env.FEEDBACK_FILE ||
 
 const columns = [
     'SubmittedAt',
-    'RoadName',
-    'ExistingTypology',
-    'SuggestedTypology',
-    'Comment',
-    'SubmittedBy',
     'Latitude',
-    'Longitude'
+    'Longitude',
+    'LayerId',
+    "FieldsJson"
 ];
 
 const mimeTypes = {
@@ -174,7 +171,34 @@ const server = http.createServer((req, res) => {
                 return;
             }
 
-            const feedback = parseCSV(text);
+            const feedback = parseCSV(text).map(record => {
+
+            let fields = {};
+
+            try {
+                const parsed = JSON.parse(record.FieldsJson || '{}');
+
+                if (
+                    parsed &&
+                    typeof parsed === 'object' &&
+                    !Array.isArray(parsed)
+                ) {
+                    fields = parsed;
+                }
+
+            } catch (error) {
+                console.warn('Invalid FieldsJson in feedback record');
+            }
+
+            return {
+                SubmittedAt: record.SubmittedAt,
+                Latitude: record.Latitude,
+                Longitude: record.Longitude,
+                LayerId: record.LayerId,
+                fields: fields
+            };
+        });
+
 
             res.writeHead(200, {
                 'Content-Type': 'application/json',
@@ -222,16 +246,58 @@ const server = http.createServer((req, res) => {
                     return;
                 }
 
-                const feedback = {
-                    SubmittedAt: new Date().toISOString(),
-                    RoadName: String(submitted.roadName ?? '').slice(0, 500),
-                    ExistingTypology: String(submitted.existingTypology ?? '').slice(0, 200),
-                    SuggestedTypology: String(submitted.suggestedTypology ?? '').slice(0, 200),
-                    Comment: String(submitted.comment ?? '').slice(0, 5000),
-                    SubmittedBy: String(submitted.submittedBy ?? '').slice(0, 200),
-                    Latitude: latitude,
-                    Longitude: longitude
-                };
+                // Validate the submitted form fields
+                const submittedFields = submitted.fields;
+
+                if (
+                    !submittedFields ||
+                    typeof submittedFields !== 'object' ||
+                    Array.isArray(submittedFields)
+                ) {
+                    res.writeHead(400);
+                    res.end('Invalid feedback fields');
+                    return;
+                }
+
+                // Limit the number of fields
+                const entries = Object.entries(submittedFields);
+
+                if (entries.length > 50) {
+                    res.writeHead(400);
+                    res.end('Too many feedback fields');
+                    return;
+                }
+
+                const fields = {};
+
+                for (const [key, value] of entries) {
+
+                    // Only allow simple field identifiers
+                    if (!/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key)) {
+                        res.writeHead(400);
+                        res.end('Invalid feedback field name');
+                        return;
+                    }
+
+                    // Only accept text values
+                    if (typeof value !== 'string') {
+                        res.writeHead(400);
+                        res.end('Invalid feedback field value');
+                        return;
+                    }
+
+                    fields[key] = value.slice(0, 5000);
+                }
+
+        // Build the generic feedback record
+        const feedback = {
+            SubmittedAt: new Date().toISOString(),
+            Latitude: latitude,
+            Longitude: longitude,
+            LayerId: String(submitted.layerId ?? '').slice(0, 200),
+            FieldsJson: JSON.stringify(fields)
+        };
+
 
                 const pending = writeQueue.then(() =>
                     saveFeedback(feedback)
