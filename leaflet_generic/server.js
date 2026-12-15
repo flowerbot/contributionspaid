@@ -2,7 +2,9 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-// Start using start-doras.ps1
+const vm = require('vm');
+
+// Start using start-webserver.ps1
 // The server address and port are controlled by HOST and PORT.
 // Press Ctrl+C to stop the server.
 
@@ -13,6 +15,34 @@ const PORT = Number(process.env.PORT || 3002);
 
 
 const websiteFolder = __dirname;
+
+function loadFeedbackFieldDefinitions() {
+    const configPath = path.join(__dirname, 'config.js');
+    const configCode = fs.readFileSync(configPath, 'utf8');
+
+    const context = {
+        window: {}
+    };
+
+    vm.runInNewContext(configCode, context, {
+        filename: configPath,
+        timeout: 1000
+    });
+
+    const fields = context.window.MAP_CONFIG?.feedback?.form?.fields;
+
+    if (!Array.isArray(fields)) {
+        throw new Error('Feedback field configuration is missing');
+    }
+
+    return fields;
+}
+
+const feedbackFieldDefinitions = loadFeedbackFieldDefinitions();
+
+
+
+
 const feedbackFile = process.env.FEEDBACK_FILE ||
     path.join(__dirname, 'local-data', 'DORAS_Feedback.csv');
 
@@ -23,6 +53,16 @@ const columns = [
     'LayerId',
     "FieldsJson"
 ];
+
+// Fields permitted in public feedback API responses.
+//
+// This list is enforced by the server, not the browser.
+// Any field not listed here remains private.
+//
+// Add field identifiers only after confirming that
+// their values are suitable for public disclosure.
+
+
 
 const mimeTypes = {
     '.html': 'text/html',
@@ -133,6 +173,21 @@ function parseCSV(text) {
     });
 }
 
+
+function filterPublicFields(fields) {
+    const allowedFields = new Set(
+        feedbackFieldDefinitions
+            .filter(field => field.showInPopup !== false)
+            .map(field => field.id)
+    );
+
+    return Object.fromEntries(
+        Object.entries(fields).filter(
+            ([key]) => allowedFields.has(key)
+        )
+    );
+}
+
 const server = http.createServer((req, res) => {
 
         // Check whether the feedback API is available
@@ -195,7 +250,7 @@ const server = http.createServer((req, res) => {
                 Latitude: record.Latitude,
                 Longitude: record.Longitude,
                 LayerId: record.LayerId,
-                fields: fields
+                fields: filterPublicFields(fields)
             };
         });
 
@@ -362,6 +417,15 @@ const server = http.createServer((req, res) => {
     if (relative.startsWith('..') || path.isAbsolute(relative)) {
         res.writeHead(403);
         res.end();
+        return;
+    }
+
+    // Prevent direct HTTP access to private feedback storage
+    const pathParts = relative.split(path.sep);
+
+    if (pathParts.some(part => part.toLowerCase() === 'local-data')) {
+        res.writeHead(403);
+        res.end('Forbidden');
         return;
     }
 

@@ -1,12 +1,80 @@
 [
-  {"SubmittedAt":"2026-12-09T03:36:54.172Z","RoadName":"Dunloy Court","ExistingTypology":"Yield street","SuggestedTypology":"Principal arterial","Comment":"here's my comment","SubmittedBy":"my name","Latitude":-28.227,"Longitude":153.53256225585938},
-  {"SubmittedAt":"2026-12-09T03:56:45.283Z","RoadName":"Glen Ayr Drive","ExistingTypology":"Neighbourhood street","SuggestedTypology":"Residential lane","Comment":"This is part should be something else","SubmittedBy":"LK","Latitude":-28.2269,"Longitude":153.53217601776126},
-  {"SubmittedAt":"2026-12-09T21:18:44.258Z","RoadName":"Glen Ayr Drive","ExistingTypology":"Neighbourhood street","SuggestedTypology":"Residential way","Comment":"Here's a third comment","SubmittedBy":"LK","Latitude":-28.2269,"Longitude":153.53225111961368},
-  {"SubmittedAt":"2026-12-09T21:32:22.072Z","RoadName":"Glen Ayr Drive","ExistingTypology":"Neighbourhood street","SuggestedTypology":"","Comment":"Now with draggable form!","SubmittedBy":"anon","Latitude":-28.2271,"Longitude":153.53210091590884},
-  {"SubmittedAt":"2026-12-09T23:46:52.003Z","RoadName":"Terranora Road","ExistingTypology":"Rural link","SuggestedTypology":"","Comment":"another comment","SubmittedBy":"x","Latitude":-28.2511,"Longitude":153.47702980041507},
-  {"SubmittedAt":"2026-12-09T23:49:27.232Z","RoadName":"Kyogle Road","ExistingTypology":"Connector street","SuggestedTypology":"","Comment":"big tree here","SubmittedBy":"xx","Latitude":-28.3341,"Longitude":153.38895946741107},
-  {"SubmittedAt":"2026-12-10T00:03:49.002Z","RoadName":"Kyogle Road","ExistingTypology":"Connector street","SuggestedTypology":"","Comment":"Bunker here","SubmittedBy":"XXX","Latitude":-28.3342,"Longitude":153.38901579380038},
-  {"SubmittedAt":"2026-12-10T00:06:45.861Z","RoadName":"Kyogle Road","ExistingTypology":"Connector street","SuggestedTypology":"Rural link","Comment":"SES","SubmittedBy":"yy","Latitude":-28.3339,"Longitude":153.38776588439944},
-  {"SubmittedAt":"2026-12-10T00:07:20.448Z","RoadName":"Kyogle Road","ExistingTypology":"Connector street","SuggestedTypology":"","Comment":"no its here","SubmittedBy":"still testing form behavior","Latitude":-28.334,"Longitude":153.38831037282944},
-  {"SubmittedAt":"2026-12-10T00:08:57.508Z","RoadName":"Pacific Motorway","ExistingTypology":"Motorway","SuggestedTypology":"","Comment":"test the form","SubmittedBy":"z","Latitude":-28.3073,"Longitude":153.51458072662356}
+  {
+    "SubmittedAt": "2026-12-15T05:18:18.048Z",
+    "Latitude": -28.24874746558727,
+    "Longitude": 153.4082794189453,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Urliup Road",
+      "existingClassification": "Yield street",
+      "suggestedClassification": "",
+      "comment": "Test post genericise",
+      "priority": "Medium"
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:28:48.815Z",
+    "Latitude": -28.334046770832757,
+    "Longitude": 153.38876366615298,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Riverview Street",
+      "existingClassification": "Connector street",
+      "suggestedClassification": "",
+      "comment": "Big tree here",
+      "priority": "Low"
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:29:17.601Z",
+    "Latitude": -28.33403024475368,
+    "Longitude": 153.38872611522677,
+    "LayerId": "",
+    "fields": {
+      "featureName": "Riverview Street",
+      "existingClassification": "",
+      "suggestedClassification": "",
+      "comment": "Bunker here",
+      "priority": "Low"
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:49:07.183Z",
+    "Latitude": -28.333395169196447,
+    "Longitude": 153.38510513305667,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Kyogle Road",
+      "existingClassification": "Connector street",
+      "suggestedClassification": "",
+      "comment": "Another comment",
+      "priority": ""
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:49:39.131Z",
+    "Latitude": -28.328087772282544,
+    "Longitude": 153.3991813659668,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Wollumbin Street Bridge",
+      "existingClassification": "Arterial high street",
+      "suggestedClassification": "",
+      "comment": "the bridge",
+      "priority": "Medium"
+    }
+  },
+  {
+    "SubmittedAt": "2026-12-15T21:50:22.893Z",
+    "Latitude": -28.187638430515555,
+    "Longitude": 153.48518371582034,
+    "LayerId": "doras_roads",
+    "fields": {
+      "featureName": "Piggabeen Road",
+      "existingClassification": "Connector avenue",
+      "suggestedClassification": "Connector street",
+      "comment": "Testing another street",
+      "priority": "Medium"
+    }
+  }
 ]
