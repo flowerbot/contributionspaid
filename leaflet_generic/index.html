@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>DORAS Leaflet Test</title>
+    <title>Generic Leaflet Map</title>
 
     <link rel="stylesheet"
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -39,7 +39,7 @@
             width: 100%;
         }
 
-
+/*
         .doras-legend {
             background: white;
             padding: 12px 15px;
@@ -54,7 +54,7 @@
             margin: 0 0 10px;
             font-size: 15px;
         }
-
+*/
         .legend-item {
             display: flex;
             align-items: center;
@@ -69,6 +69,13 @@
             border-top: 4px solid;
         }
 
+        .legend-layer-controls {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid #ddd;
+        }
+
+        /*
         .doras-legend .legend-item a {
             color: inherit;
             text-decoration: none;
@@ -94,14 +101,72 @@
             outline: 2px solid #0066cc;
             outline-offset: 2px;
         }
+ */
 
 
-        .doras-legend .legend-item.typology-highlight {
+
+        .generic-map-legend {
+            background: white;
+            padding: 12px;
+            border: 1px solid #bbb;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+
+            max-height: 85vh;
+            max-width: 350px;
+
+            overflow-y: auto;
+            overflow-x: hidden;
+
+            font: 13px Arial, sans-serif;
+        }
+
+        .generic-map-legend .legend-item.typology-highlight {
             background: rgba(255, 0, 255, 0.12);
             box-shadow: 0 0 8px rgba(255, 0, 255, 0.5);
             border-radius: 4px;
             transition: background 0.15s, box-shadow 0.15s;
         }
+
+
+        .generic-map-legend .legend-item a {
+            color: #333333;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .generic-map-legend .legend-item a:hover {
+            color: #0066aa;
+            text-decoration: underline;
+        }
+
+        .generic-map-legend .legend-guidance-link {
+            color: #333;
+            text-decoration: none;
+        }
+
+        .generic-map-legend .legend-guidance-link::after {
+            content: " ↗";
+            color: #67849a;
+            font-size: 11px;
+            font-weight: normal;
+        }
+
+        .generic-map-legend .legend-guidance-link:hover {
+            color: #0066aa;
+            text-decoration: none;
+        }
+
+        .generic-legend-section {
+            margin-bottom: 12px;
+        }
+
+        .generic-legend-section h4 {
+            margin: 0 0 8px;
+            font-size: 14px;
+            color: #345b78;
+        }
+
 
         #feature-search {
             position: absolute;
@@ -195,6 +260,34 @@
             color: #666;
             font-size: 12px;
             margin-bottom: 15px;
+        }
+
+        .feedback-privacy-notice {
+            margin: 12px 0;
+            padding: 8px 10px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #555;
+            background: #f5f5f5;
+            border-left: 3px solid #999;
+        }
+
+
+        /* Spacing for separate feedback labels and inputs */
+        #feedback-form label[for] {
+            display: block;
+            margin-top: 12px;
+            margin-bottom: 4px;
+        }
+
+        #feedback-form label[for] + input,
+        #feedback-form label[for] + select {
+            margin-top: 0;
+        }
+
+        #feedback-form .required-marker {
+            color: #c62828;
+            font-weight: bold;
         }
 
         .feedback-buttons {
@@ -432,26 +525,27 @@
 
 
 <div id="feedback-panel" class="feedback-panel" hidden>
-    <h3  id="feedback-drag-handle">DORAS Feedback</h3>
+    <div id="feedback-drag-handle">
+    <h3 id="feedback-title" >DORAS Feedback</h3>
+    </div>
 
     <form id="feedback-form">
 
-        <label>
+       <label for="fb-road" id="fb-label-name">
             Road name
-            <input type="text" id="fb-road">
         </label>
-
-        <label>
+        <input type="text" id="fb-road">
+        <label for="fb-typology" id="fb-label-suggested">
             Suggested typology
-            <select id="fb-typology">
-                <option value="">No suggestion</option>
-            </select>
+        </label>
+        <select id="fb-typology">
+            <option value="">No suggestion</option>
+        </select>
         </label>
 
-        <label for="fb-existing-typology">
+<label for="fb-existing-typology" id="fb-label-classification">
     Existing typology
 </label>
-
             <input
                 type="text"
                 id="fb-existing-typology"
@@ -500,7 +594,7 @@
         }).setView([-28.33, 153.45], 12);
 
         */
-       const mapConfig = window.DORAS_CONFIG.map;
+       const mapConfig = window.MAP_CONFIG.map;
 
         const map = L.map('map', {
             maxZoom: mapConfig.maxZoom
@@ -556,7 +650,7 @@
                 }
             }
 
-            // Add labels above the DORAS roads
+            // Add labels above the layers
             const esriReference = L.maplibreGL({
                 style: style,
                 pane: 'esriLabels',
@@ -653,9 +747,330 @@ async function loadCategoryColours(styleConfig) {
     return categories;
 }
 
+async function loadClassification(classificationConfig) {
+
+    if (!classificationConfig?.catalogue) {
+        return {
+            records: [],
+            categories: new Map(),
+            definitions: new Map()
+        };
+    }
+
+    const response = await fetch(
+        classificationConfig.catalogue,
+        { cache: 'no-store' }
+    );
+
+    if (!response.ok) {
+        throw new Error(
+            'Could not load classification catalogue: ' +
+            classificationConfig.catalogue
+        );
+    }
+
+    const records = await response.json();
+
+    const categories = new Map();
+    const definitions = new Map();
+
+    const {
+        valueField,
+        colourField,
+        sortField,
+        groupField,
+        guidancePageField,
+        guidanceTextField
+    } = classificationConfig;
+
+    records.forEach(record => {
+
+        const value = String(
+            record[valueField] ?? ''
+        ).trim();
+
+        if (!value) return;
+
+        const colour = String(
+            record[colourField] ?? '#808080'
+        ).trim();
+
+        categories.set(value, colour);
+
+        definitions.set(value, {
+            name: value,
+
+            environment: groupField
+                ? String(record[groupField] ?? 'Other').trim()
+                : 'Other',
+
+            colour: colour,
+
+            sortOrder: sortField
+                ? Number(record[sortField])
+                : 0,
+
+            guidancePage: guidancePageField
+                ? Number(record[guidancePageField])
+                : NaN,
+
+            guidance: guidanceTextField
+                ? String(record[guidanceTextField] ?? '').trim()
+                : ''
+        });
+    });
+
+    return {
+        records,
+        categories,
+        definitions
+    };
+}
+
+// Cache dropdown catalogues to avoid repeated requests
+const dropdownCatalogueCache = new Map();
+
+// Store layer configurations for feedback dropdowns
+const feedbackLayerConfigs = new Map();
+
+async function getDropdownOptions(fieldConfig, layerConfig = null) {
+
+    const source = fieldConfig.source;
+
+    // ------------------------------------
+    // Static options
+    // ------------------------------------
+
+    if (source === 'static') {
+
+        return (fieldConfig.options || []).map(option => {
+
+            if (typeof option === 'string') {
+                return {
+                    value: option,
+                    label: option
+                };
+            }
+
+            return {
+                value: String(option.value ?? ''),
+                label: String(option.label ?? option.value ?? '')
+            };
+        });
+    }
+
+    // ------------------------------------
+    // Classification or JSON options
+    // ------------------------------------
+
+    let catalogue;
+    let valueField;
+    let labelField;
+    let sortField;
+
+    if (source === 'classification') {
+
+        // Use the selected layer's classification,
+        // or the designated default classification.
+
+        const classification =
+            layerConfig?.classification ||
+            [...feedbackLayerConfigs.values()]
+                .find(config =>
+                    config.classification?.feedbackOptions
+                )?.classification;
+
+        if (!classification?.catalogue) {
+            console.warn('No classification catalogue configured');
+            return [];
+        }
+
+        catalogue = classification.catalogue;
+        valueField = classification.valueField;
+        labelField = classification.labelField ||
+                     classification.valueField;
+        sortField = classification.sortField;
+
+    } else if (source === 'json') {
+
+        catalogue = fieldConfig.catalogue;
+        valueField = fieldConfig.valueField;
+        labelField = fieldConfig.labelField ||
+                     fieldConfig.valueField;
+        sortField = fieldConfig.sortField;
+
+    } else {
+
+        console.warn('Unsupported dropdown source:', source);
+        return [];
+    }
+
+    if (!catalogue || !valueField) {
+        console.warn('Incomplete dropdown configuration:', fieldConfig);
+        return [];
+    }
+
+    // ------------------------------------
+    // Load catalogue
+    // ------------------------------------
+
+    if (!dropdownCatalogueCache.has(catalogue)) {
+
+        const request = fetch(catalogue, {
+            cache: 'no-store'
+        }).then(response => {
+
+            if (!response.ok) {
+                throw new Error(
+                    'Could not load dropdown catalogue: ' + catalogue
+                );
+            }
+
+            return response.json();
+        });
+
+        dropdownCatalogueCache.set(catalogue, request);
+    }
+
+    let records;
+
+    try {
+        records = await dropdownCatalogueCache.get(catalogue);
+    } catch (error) {
+        dropdownCatalogueCache.delete(catalogue);
+        throw error;
+    }
+
+    if (!Array.isArray(records)) {
+        throw new Error(
+            'Dropdown catalogue must contain an array: ' + catalogue
+        );
+    }
+
+    // ------------------------------------
+    // Sort catalogue
+    // ------------------------------------
+
+    const sortedRecords = [...records];
+
+    if (sortField) {
+
+        sortedRecords.sort((a, b) =>
+            Number(a[sortField]) - Number(b[sortField])
+        );
+    }
+
+    // ------------------------------------
+    // Convert records into dropdown options
+    // ------------------------------------
+
+    return sortedRecords
+        .map(record => ({
+            value: String(record[valueField] ?? '').trim(),
+            label: String(record[labelField] ?? '').trim()
+        }))
+        .filter(option => option.value !== '');
+}
+
+const feedbackSelectIds = {
+    suggestedClassification: 'fb-typology'
+};
+
+let dropdownRequestId = 0;
+
+async function configureFeedbackSelects(layerConfig = null) {
+
+    const requestId = ++dropdownRequestId;
+
+    const fields =
+        window.MAP_CONFIG.feedback?.form?.fields || [];
+
+    for (const fieldConfig of fields) {
+
+        if (fieldConfig.type !== 'select') {
+            continue;
+        }
+
+        const elementId = feedbackSelectIds[fieldConfig.id];
+
+        if (!elementId) {
+            console.warn(
+                'No HTML select mapped for:',
+                fieldConfig.id
+            );
+            continue;
+        }
+
+        const select = document.getElementById(elementId);
+
+        if (!select) continue;
+
+        select.disabled = true;
+        select.replaceChildren(new Option('Loading options...', ''));
+
+        try {
+
+            const options = await getDropdownOptions(
+                fieldConfig,
+                layerConfig
+            );
+
+            // Ignore an earlier request if another feature
+            // has been selected in the meantime.
+            if (requestId !== dropdownRequestId) return;
+
+            select.replaceChildren();
+
+            const blankOption = new Option(
+                fieldConfig.placeholder || 'No suggestion',
+                ''
+            );
+
+            select.appendChild(blankOption);
+
+            options.forEach(option => {
+
+                const item = new Option(
+                    option.label,
+                    option.value
+                );
+
+                select.appendChild(item);
+            });
+
+        } catch (error) {
+
+            if (requestId !== dropdownRequestId) return;
+
+            console.error(
+                'Error loading dropdown options:',
+                fieldConfig.id,
+                error
+            );
+
+            select.replaceChildren(
+                new Option('Options unavailable', '')
+            );
+
+        } finally {
+
+            if (requestId === dropdownRequestId) {
+                select.disabled = false;
+            }
+        }
+    }
+}
+
 function createLayerFilter(layerConfig) {
 
     const exclude = layerConfig.exclude;
+
+    console.log(
+        'Layer filter:',
+        layerConfig.id,
+        'Exclude:',
+        exclude
+    );
 
     if (!exclude) {
         return () => true;
@@ -752,36 +1167,231 @@ function configureFeaturePopup(feature, layer, layerConfig) {
     }
 }
 
-function configureDorasFeature(feature, layer, layerConfig) {
+function configureFeatureInteractions(feature, layer, layerConfig) {
 
-    const p = feature.properties;
+    const interactions = layerConfig.interactions || {};
+    const properties = feature.properties || {};
 
-    // Highlight corresponding legend entry
-    layer.on('mouseover', function() {
-        const typology = String(
-            p.DORAS_Typology ?? ''
-        ).trim();
+    // Highlight the corresponding legend entry
+    if (interactions.highlightLegend) {
 
-        highlightLegendTypology(typology);
-    });
+        layer.on('mouseover', function() {
 
-    layer.on('mouseout', function() {
-        highlightLegendTypology(null);
-    });
+            const classificationField =
+                layerConfig.classification?.field;
 
-    // Add features to search index
-    indexSearchableFeature(feature, layer, layerConfig);
+            if (!classificationField) return;
 
-    
+            const category = String(
+                properties[classificationField] ?? ''
+            ).trim();
 
-    // Open feedback form when a road is clicked
-    layer.on('click', function(e) {
+            highlightLegendTypology(category);
+        });
 
-        L.DomEvent.stopPropagation(e);
+        layer.on('mouseout', function() {
+            highlightLegendTypology(null);
+        });
+    }
 
-        openFeedbackForm(e.latlng, p);
-    });
+    if (interactions.clickAction === 'feedback' && layerConfig.feedback?.enabled) {
+
+            layer.on('click', function(e) {
+
+                L.DomEvent.stopPropagation(e);
+
+              openFeedbackForm(
+                e.latlng,
+                properties,
+                layerConfig.feedback,
+                layerConfig
+            );
+            });
+        }
 }
+
+
+function createLayerLegend(layerConfig, catalogueRecords = []) {
+
+    const legendConfig = layerConfig.legend;
+
+    if (!legendConfig?.enabled) {
+        return null;
+    }
+
+    const container = document.createElement('div');
+    container.className = 'generic-legend-section';
+
+    // Layer heading
+    const title = document.createElement('h4');
+    title.textContent = legendConfig.title || layerConfig.name;
+    container.appendChild(title);
+
+    // ------------------------------------
+    // Simple legend
+    // ------------------------------------
+
+    if (legendConfig.mode === 'simple') {
+
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+
+       
+        const symbol = document.createElement('span');
+        symbol.className = 'legend-line';
+
+        symbol.style.borderTopColor =
+            layerConfig.style?.color || '#808080';
+
+        symbol.style.borderTopWidth =
+            (layerConfig.style?.weight || 2) + 'px';
+
+        const label = document.createElement('span');
+        label.textContent =
+            legendConfig.label || layerConfig.name;
+
+        item.appendChild(symbol);
+        item.appendChild(label);
+        container.appendChild(item);
+
+        return container;
+    }
+
+    // ------------------------------------
+    // Categorical legend
+    // ------------------------------------
+
+    if (legendConfig.mode === 'categorical') {
+
+        const {
+            groupField,
+            labelField,
+            colourField,
+            sortField,
+            guidancePageField,
+            guidanceTextField
+        } = legendConfig;
+
+        // Sort records without modifying the original catalogue
+        const records = [...catalogueRecords];
+
+        if (sortField) {
+            records.sort((a, b) =>
+                Number(a[sortField]) - Number(b[sortField])
+            );
+        }
+
+        let previousGroup = null;
+
+        records.forEach(record => {
+
+            const group = groupField
+                ? String(record[groupField] ?? 'Other')
+                : null;
+
+            // Add group heading when group changes
+            if (groupField && group !== previousGroup) {
+
+                const heading = document.createElement('div');
+                heading.className = 'legend-environment';
+                heading.textContent = group;
+
+                container.appendChild(heading);
+
+                previousGroup = group;
+            }
+
+            const item = document.createElement('div');
+            item.className = 'legend-item';
+
+            const symbol = document.createElement('span');
+            symbol.className = 'legend-line';
+
+            // Register category for hover highlighting
+            const categoryName = String(
+                record[labelField] ?? ''
+            ).trim();
+
+            if (categoryName) {
+                legendItems.set(categoryName, item);
+            }
+
+            symbol.style.borderTopColor =
+                record[colourField] || '#808080';
+
+            const labelText = String(
+                record[labelField] ?? ''
+            ).trim();
+
+            const page = guidancePageField
+                ? Number(record[guidancePageField])
+                : NaN;
+
+            const hasGuidance = Number.isInteger(page) &&
+                page > 0 &&
+                !!window.MAP_CONFIG?.data?.guidance;
+
+            const label = document.createElement(
+                hasGuidance ? 'a' : 'span'
+            );
+
+            label.textContent = labelText;
+            label.classList.add('legend-category-label');
+
+            // Optional guidance links
+            if (hasGuidance) {
+
+                if (
+                    Number.isInteger(page) &&
+                    page > 0 &&
+                    window.MAP_CONFIG?.data?.guidance
+                ) {
+
+                    label.href =
+                        encodeURI(
+                            window.MAP_CONFIG.data.guidance
+                        ) + '#page=' + page;
+
+                    label.target = '_blank';
+                    label.rel = 'noopener noreferrer';
+                    label.classList.add('legend-guidance-link');
+                }
+            }
+
+            if (guidanceTextField) {
+                label.title =
+                    String(record[guidanceTextField] ?? '');
+            }
+
+            item.appendChild(symbol);
+            item.appendChild(label);
+            container.appendChild(item);
+        });
+
+        return container;
+    }
+
+    return container;
+}
+
+const genericLegend = L.control({
+    position: window.MAP_CONFIG.legend.position
+});
+
+genericLegend.onAdd = function() {
+
+    const div = L.DomUtil.create(
+        'div',
+        'generic-map-legend'
+    );
+
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.disableScrollPropagation(div);
+
+    return div;
+};
+
+const mapLayers = new Map();
 
 async function loadAdditionalLayers() {
 
@@ -796,6 +1406,8 @@ async function loadAdditionalLayers() {
 
     const config = await response.json();
 
+    const legendSections = [];
+
     // Keep track of the road layer for initial map extent
     let initialExtentLayer = null;
 
@@ -807,92 +1419,51 @@ async function loadAdditionalLayers() {
 
         console.log('Loading layer:', layerConfig.name);
 
-        const isDoras = layerConfig.id === 'doras_roads';
+        // Register layer configuration for feedback dropdowns
+        feedbackLayerConfigs.set(layerConfig.id, layerConfig);
 
+        
         let categories = new Map();
 
-        // ------------------------------------
+        let catalogueRecords = [];
+
+      // ------------------------------------
         // Load classification catalogue
         // ------------------------------------
 
-        if (layerConfig.style?.mode === 'categorical') {
+        if (layerConfig.classification?.catalogue) {
 
-            if (isDoras) {
+            const classification = await loadClassification(
+                layerConfig.classification
+            );
 
-                // Load the existing DORAS catalogue
-                const catalogueResponse = await fetch(
-                    layerConfig.style.catalogue,
-                    { cache: 'no-store' }
-                );
+            catalogueRecords = classification.records;
+            categories = classification.categories;
 
-                if (!catalogueResponse.ok) {
-                    throw new Error(
-                        'Could not load DORAS typology catalogue'
-                    );
-                }
-
-                const records = await catalogueResponse.json();
+            // Populate feedback classification options when configured
+            if (layerConfig.classification.feedbackOptions) {
 
                 typologies.clear();
 
-                records.forEach(p => {
-
-                    const name = String(p.Value ?? '').trim();
-
-                    if (!name) return;
-
-                    typologies.set(name, {
-                        name: name,
-                        environment: String(
-                            p.StreetEnvironment ?? 'Other'
-                        ).trim(),
-                        colour: String(
-                            p.HexColour ?? '#808080'
-                        ).trim(),
-                        sortOrder: Number(p.SortOrder),
-                        guidancePage: Number(p.GuidancePage),
-                        guidance: String(p.Guidance ?? '').trim()
-                    });
+                classification.definitions.forEach((details, name) => {
+                    typologies.set(name, details);
                 });
 
-                // Sort catalogue for legend and feedback
                 sortedTypologies = [...typologies.values()]
                     .sort((a, b) =>
                         a.sortOrder - b.sortOrder ||
                         a.name.localeCompare(b.name)
                     );
 
-                // Populate feedback dropdown
-                typologySelect.replaceChildren();
-
-                const blankOption = document.createElement('option');
-                blankOption.value = '';
-                blankOption.textContent =
-                    '-- No typology suggested --';
-
-                typologySelect.appendChild(blankOption);
-
-                sortedTypologies.forEach(t => {
-
-                    const option = document.createElement('option');
-                    option.value = t.name;
-                    option.textContent = t.name;
-
-                    typologySelect.appendChild(option);
-                });
-
-                // Build category colour lookup
-                typologies.forEach((details, name) => {
-                    categories.set(name, details.colour);
-                });
-
-            } else {
-
-                // Generic categorical layers
-                categories = await loadCategoryColours(
-                    layerConfig.style
-                );
+                
             }
+
+        } else if (layerConfig.style?.mode === 'categorical') {
+
+            // Support categorical styling without a classification definition
+            categories = await loadCategoryColours(
+                layerConfig.style
+            );
         }
 
         // ------------------------------------
@@ -913,28 +1484,7 @@ async function loadAdditionalLayers() {
 
         const geojson = await geoResponse.json();
 
-        // ------------------------------------
-        // Special map extent layer
-        // ------------------------------------
-
-        if (isDoras) {
-
-            mapExtentLayer = L.geoJSON(geojson, {
-
-                filter: feature =>
-                    String(
-                        feature.properties?.DORAS_Typology ?? ''
-                    ).trim().toLowerCase() === 'map extent',
-
-                style: {
-                    color: '#D3D3D3',
-                    weight: 2,
-                    opacity: 1
-                }
-
-            }).addTo(map);
-        }
-
+   
         // ------------------------------------
         // Create the configured layer
         // ------------------------------------
@@ -956,22 +1506,36 @@ async function loadAdditionalLayers() {
                 // Index configured search attributes
                 indexSearchableFeature(feature, layer, layerConfig);
 
-                // Retain specialised DORAS interactions temporarily
-                if (isDoras) {
-                    configureDorasFeature(feature, layer, layerConfig);
+                // Configure feature interactions
+                configureFeatureInteractions(feature, layer, layerConfig);
                 }
-            }
         });
+
+
+        // Register layer for visibility controls
+        mapLayers.set(layerConfig.id, layer);
 
         // Apply initial visibility
         if (layerConfig.visible) {
             layer.addTo(map);
         }
 
-        // Remember DORAS road layer
-        if (isDoras) {
+      // Remember configured initial extent and foreground layers
+        if (layerConfig.initialExtent) {
             initialExtentLayer = layer;
+        }
+
+        if (layerConfig.bringToFront) {
             roadDisplayLayer = layer;
+        }
+
+        const legendSection = createLayerLegend(
+            layerConfig,
+            catalogueRecords
+        );
+
+        if (legendSection) {
+            legendSections.push(legendSection);
         }
 
         console.log('Loaded layer:', layerConfig.name);
@@ -993,10 +1557,89 @@ async function loadAdditionalLayers() {
         map.fitBounds(initialExtentLayer.getBounds());
     }
 
-    // Add legend after catalogue has loaded
-    if (!map.hasLayer(legend)) {
-        legend.addTo(map);
-    }
+ 
+    genericLegend.addTo(map);
+
+    const legendContainer = genericLegend.getContainer();
+
+    legendContainer.replaceChildren(...legendSections);
+
+// Create visibility controls for configured GeoJSON layers
+const visibilityControls = document.createElement('div');
+visibilityControls.className = 'legend-layer-controls';
+
+config.layers.forEach(layerConfig => {
+
+    if (!layerConfig.showInLayerControl) return;
+
+    const layer = mapLayers.get(layerConfig.id);
+
+    if (!layer) return;
+
+    const row = document.createElement('label');
+    row.className = 'legend-item';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = map.hasLayer(layer);
+
+    const label = document.createElement('span');
+    label.textContent = layerConfig.name;
+
+    checkbox.addEventListener('change', function() {
+
+        if (this.checked) {
+            map.addLayer(layer);
+        } else {
+            map.removeLayer(layer);
+        }
+    });
+
+    row.append(checkbox, label);
+    visibilityControls.appendChild(row);
+});
+
+if (visibilityControls.hasChildNodes()) {
+    legendContainer.appendChild(visibilityControls);
+}
+
+    // Feedback visibility control
+const feedbackToggle = document.createElement('label');
+feedbackToggle.className = 'legend-item';
+
+const feedbackCheckbox = document.createElement('input');
+feedbackCheckbox.type = 'checkbox';
+feedbackCheckbox.checked = map.hasLayer(feedbackLayer);
+
+const feedbackSymbol = document.createElement('span');
+feedbackSymbol.style.cssText = `
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #FF00FF;
+    border: 2px solid #222222;
+    box-sizing: border-box;
+`;
+
+    const feedbackLabel = document.createElement('span');
+    feedbackLabel.textContent = 'Feedback';
+
+    feedbackCheckbox.addEventListener('change', function() {
+        if (this.checked) {
+            map.addLayer(feedbackLayer);
+        } else {
+            map.removeLayer(feedbackLayer);
+        }
+    });
+
+    feedbackToggle.append(
+        feedbackCheckbox,
+        feedbackSymbol,
+        feedbackLabel
+    );
+
+    legendContainer.appendChild(feedbackToggle);
 
     console.log('All configured layers processed');
 }
@@ -1009,6 +1652,9 @@ loadAdditionalLayers().catch(error => {
 
 
 
+    // Pane for feedback markers, above classification layers
+    map.createPane('feedbackPane');
+    map.getPane('feedbackPane').style.zIndex = 625;
 
    // Clustered feedback markers
     const feedbackLayer = L.markerClusterGroup({
@@ -1095,9 +1741,144 @@ fetch(esriStyleUrl)
     });
 
 
-   // DORAS feedback form
+   // MAP feedback form
     const feedbackPanel = document.getElementById('feedback-panel');
     const feedbackForm = document.getElementById('feedback-form');
+
+    function configureFeedbackForm() {
+
+        const config = window.MAP_CONFIG.feedback.form;
+        if (!config) return;
+
+        // Existing HTML inputs mapped to configuration IDs
+        const fieldIds = {
+            featureName: 'fb-road',
+            existingClassification: 'fb-existing-typology',
+            suggestedClassification: 'fb-typology',
+            comment: 'fb-comment',
+            submittedBy: 'fb-name'
+        };
+
+        const labelIds = {
+            featureName: 'fb-label-name',
+            existingClassification: 'fb-label-classification',
+            suggestedClassification: 'fb-label-suggested'
+        };
+
+        const configuredFields = new Map(
+            config.fields.map(field => [field.id, field])
+        );
+
+        Object.entries(fieldIds).forEach(([key, inputId]) => {
+
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            const field = configuredFields.get(key);
+
+            const label = labelIds[key]
+                ? document.getElementById(labelIds[key])
+                : input.closest('label') ||
+                document.querySelector(`label[for="${inputId}"]`);
+
+            // Hide fields omitted from configuration
+                if (!field) {
+                    if (label) {
+                        label.style.display = 'none';
+                    } else {
+                        input.style.display = 'none';
+                    }
+
+                    input.required = false;
+                    input.disabled = true;
+                    input.value = '';
+                    return;
+                }
+
+            // Restore configured fields
+            if (label) {
+                label.style.display = '';
+            }
+
+            input.style.display = '';
+            input.disabled = false;
+
+            input.required = field.required === true;
+
+
+            // Show an asterisk beside required field labels
+            if (label) {
+
+                // Remove any previously added asterisk
+                label.querySelector('.required-marker')?.remove();
+
+                if (field.required === true) {
+
+                    const marker = document.createElement('span');
+                    marker.className = 'required-marker';
+                    marker.textContent = ' *';
+                    marker.setAttribute('aria-hidden', 'true');
+
+                    // Insert after the label text, before any nested input
+                    if (label.contains(input)) {
+                        label.insertBefore(marker, input);
+                    } else {
+                        label.appendChild(marker);
+                    }
+                }
+            }
+
+            // Apply configured placeholder text
+            input.placeholder = field.placeholder ?? '';
+
+            // applies it to all optional fields, disabled for now
+            //input.placeholder = field.placeholder ??
+            //(field.required === true ? '' : 'Optional');
+
+            if ('readOnly' in field && 'readOnly' in input) {
+                input.readOnly = field.readOnly === true;
+            }
+
+            // Update labels
+            if (label && field.label) {
+
+                if (label.contains(input)) {
+
+                    const textNode = Array.from(label.childNodes)
+                        .find(node => node.nodeType === Node.TEXT_NODE);
+
+                    if (textNode) {
+                        textNode.textContent = field.label + ' ';
+                    }
+
+                } else {
+                    label.textContent = field.label;
+                }
+            }
+        });
+
+        // Optional privacy notice
+        let notice = document.getElementById('fb-privacy-notice');
+
+        if (!notice) {
+            notice = document.createElement('div');
+            notice.id = 'fb-privacy-notice';
+            notice.className = 'feedback-privacy-notice';
+
+            feedbackForm.querySelector('.feedback-buttons')
+                .before(notice);
+        }
+
+        notice.textContent = config.privacyNotice || '';
+        notice.hidden = !config.privacyNotice;
+    }
+
+
+    configureFeedbackForm();
+
+//TODO: LOOK AT THIS
+    document.getElementById('feedback-title').textContent =
+    window.MAP_CONFIG.feedback.title || 'Map Feedback';
 
 
     // Make the feedback panel draggable
@@ -1174,7 +1955,7 @@ let feedbackLocation = null;
 let feedbackAvailable = false;
 
 async function checkFeedbackAvailability() {
-    const config = window.DORAS_CONFIG.feedback;
+    const config = window.MAP_CONFIG.feedback;
     const endpoint = config.endpoints[config.mode];
 
     if (!endpoint) return false;
@@ -1198,10 +1979,50 @@ async function checkFeedbackAvailability() {
 }
 
 
+const defaultFeedbackLabels = {
+    name: 'Road name',
+    classification: 'Existing typology',
+    suggestedClassification: 'Suggested typology'
+};
+
+function configureFeedbackLabels(feedbackConfig) {
+
+    const labels = {
+        ...defaultFeedbackLabels,
+        ...(feedbackConfig?.labels || {})
+    };
+
+    const mappings = {
+        name: 'fb-label-name',
+        classification: 'fb-label-classification',
+        suggestedClassification: 'fb-label-suggested'
+    };
+
+    Object.entries(mappings).forEach(([key, elementId]) => {
+
+        const element = document.getElementById(elementId);
+
+        if (element) {
+            element.textContent = labels[key];
+        }
+    });
+}
 
 
 
-function openFeedbackForm(latlng, properties = null) {
+function openFeedbackForm(
+    latlng,
+    properties = null,
+    feedbackConfig = null,
+    layerConfig = null
+) {
+
+    // Populate configured feedback dropdowns
+    configureFeedbackSelects(layerConfig);
+
+
+    // Apply configured labels for the selected layer
+    //configureFeedbackLabels(feedbackConfig);
 
     feedbackLocation = latlng;
 
@@ -1218,16 +2039,21 @@ function openFeedbackForm(latlng, properties = null) {
         'Latitude: ' + latlng.lat.toFixed(6) +
         ' | Longitude: ' + latlng.lng.toFixed(6);
 
-    // Populate road details if a road was clicked
-    document.getElementById('fb-road').value =
-        properties
-            ? String(properties.ROAD_NAME ?? '').trim()
-            : '';
+    // Populate feature details using configured attribute mappings
+        const fieldMappings = feedbackConfig?.fields || {};
 
-    document.getElementById('fb-existing-typology').value =
-        properties
-            ? String(properties.DORAS_Typology ?? '').trim()
-            : '';
+        const nameField = fieldMappings.name;
+        const classificationField = fieldMappings.classification;
+
+        document.getElementById('fb-road').value =
+            properties && nameField
+                ? String(properties[nameField] ?? '').trim()
+                : '';
+
+        document.getElementById('fb-existing-typology').value =
+            properties && classificationField
+                ? String(properties[classificationField] ?? '').trim()
+                : '';
 
     //feedbackPanel.hidden = false;
 
@@ -1289,9 +2115,9 @@ L.DomEvent.disableClickPropagation(feedbackPanel);
 L.DomEvent.disableScrollPropagation(feedbackPanel);
 
 
-async function submitDorasFeedback(feedback) {
+async function submitMapFeedback(feedback) {
 
-    const config = window.DORAS_CONFIG.feedback;
+    const config = window.MAP_CONFIG.feedback;
 
     const endpoint = config.endpoints[config.mode];
 
@@ -1342,7 +2168,7 @@ feedbackForm.addEventListener('submit', async function(e) {
 
     try {
 
-    await submitDorasFeedback(feedback);
+    await submitMapFeedback(feedback);
 
         feedbackPanel.hidden = true;
         feedbackForm.reset();
@@ -1484,15 +2310,12 @@ function highlightLegendTypology(typology) {
 // Map extent layer, accessible to the legend
 let mapExtentLayer;
 
-//let dorasStyleConfig;
-
-
 
     // Load saved feedback and display it on the map
    async function loadFeedback() {
 
     try {
-        const config = window.DORAS_CONFIG.feedback;
+        const config = window.MAP_CONFIG.feedback;
         const endpoint = config.endpoints[config.mode];
 
         // Use real feedback when the server is available
@@ -1533,6 +2356,7 @@ let mapExtentLayer;
 
                 // Create feedback point
                 const marker = L.circleMarker([lat, lng], {
+                    pane: 'feedbackPane',
                     radius: 7,
                     color: '#222222',
                     weight: 2,
@@ -1602,151 +2426,6 @@ let mapExtentLayer;
     }
 
 
-    // Create DORAS legend
-const legend = L.control({ position: 'bottomright' });
-
-legend.onAdd = function() {
-
-    const div = L.DomUtil.create('div', 'doras-legend');
-
-    const title = document.createElement('h3');
-    title.textContent = 'DORAS Typologies';
-    div.appendChild(title);
-
-// Add typologies in their existing order, with environment headings
-
-    // Build legend from GeoJSON typologies
-    let previousEnvironment = null;
-
-    sortedTypologies.forEach(t => {
-
-        if (t.environment !== previousEnvironment) {
-
-            const heading = document.createElement('div');
-            heading.className = 'legend-environment';
-            heading.textContent = t.environment;
-
-            div.appendChild(heading);
-
-            previousEnvironment = t.environment;
-        }
-
-        const item = document.createElement('div');
-        item.className = 'legend-item';
-
-        legendItems.set(t.name, item);
-
-        const line = document.createElement('span');
-        line.className = 'legend-line';
-        line.style.borderTopColor = t.colour;
-
-        const label = document.createElement('a');
-        label.textContent = t.name;
-
-        if (Number.isInteger(t.guidancePage) && t.guidancePage > 0) {
-           // label.href = encodeURI('TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf') + '#page=' + t.guidancePage;
-           label.href = encodeURI(window.DORAS_CONFIG.data.guidance) + '#page=' + t.guidancePage;
-            label.target = '_blank';
-            label.rel = 'noopener noreferrer';
-        }
-
-        label.title = t.guidance;
-
-        item.appendChild(line);
-        item.appendChild(label);
-
-        div.appendChild(item);
-    });
-
-    // Add Other environment heading
-    const otherHeading = document.createElement('div');
-    otherHeading.className = 'legend-environment';
-    otherHeading.textContent = 'Other';
-    div.appendChild(otherHeading);
-
-    // Add Unclassified
-    const item = document.createElement('div');
-    item.className = 'legend-item';
-
-    const line = document.createElement('span');
-    line.className = 'legend-line';
-    line.style.borderTop = '2px solid #E8DDB5';
-
-    const label = document.createElement('span');
-    label.textContent = 'Unclassified';
-
-    item.appendChild(line);
-    item.appendChild(label);
-    div.appendChild(item);
-
-    // Prevent interacting with legend from moving map
-    L.DomEvent.disableClickPropagation(div);
-    L.DomEvent.disableScrollPropagation(div);
-
-
-
-    const extentToggle = document.createElement('label');
-
-        extentToggle.className = 'legend-item';
-
-        extentToggle.innerHTML = `
-            <input type="checkbox" checked>
-            <span style="
-                display:inline-block;
-                width:25px;
-                border-top:2px solid #D3D3D3;
-            "></span>
-            Map extent
-        `;
-
-        const checkbox = extentToggle.querySelector('input');
-
-    checkbox.addEventListener('change', function() {
-        if (!mapExtentLayer) return;
-
-        if (this.checked) {
-            map.addLayer(mapExtentLayer);
-        } else {
-            map.removeLayer(mapExtentLayer);
-        }
-    });
-
-        div.appendChild(extentToggle);
-
-        // Feedback layer toggle
-        const feedbackToggle = document.createElement('label');
-        feedbackToggle.className = 'legend-item';
-
-        feedbackToggle.innerHTML = `
-            <input type="checkbox" checked>
-            <span style="
-                display:inline-block;
-                width:14px;
-                height:14px;
-                border-radius:50%;
-                background:#FF00FF;
-                border:2px solid #222222;
-                box-sizing:border-box;
-            "></span>
-            Feedback
-        `;
-
-        const feedbackCheckbox = feedbackToggle.querySelector('input');
-
-        feedbackCheckbox.addEventListener('change', function() {
-            if (this.checked) {
-                map.addLayer(feedbackLayer);
-            } else {
-                map.removeLayer(feedbackLayer);
-            }
-        });
-
-        div.appendChild(feedbackToggle);
-
-    return div;
-};
-
-//legend.addTo(map);
 
 // Load feedback when the page opens
 loadFeedback();
