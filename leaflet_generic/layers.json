@@ -1,0 +1,63 @@
+{
+  "layers": [
+    {
+      "id": "doras_roads",
+      "name": "DORAS Road Typologies",
+      "source": "data/DORAS_Classification.json",
+      "visible": true,
+      "exclude": {
+            "field": "DORAS_Typology",
+            "values": ["map extent"]
+        },
+
+      "classification": {
+        "field": "DORAS_Typology",
+        "catalogue": "data/DORAS_Typologies.json",
+        "valueField": "Value",
+        "colourField": "HexColour",
+        "sortField": "SortOrder"
+      },
+
+       "style": {
+        "mode": "categorical",
+        "field": "DORAS_Typology",
+        "catalogue": "data/DORAS_Typologies.json",
+        "valueField": "Value",
+        "colourField": "HexColour",
+        "sortField": "SortOrder",
+        "defaultColour": "#808080",
+        "unclassifiedColour": "#E8DDB5",
+        "weight": 4,
+        "opacity": 1
+    },
+
+      "popup": [
+        "ROAD_NAME",
+        "ROAD_NUMBER",
+        "DORAS_Typology",
+        "DORAS_Environ"
+      ],
+
+      "search": {
+        "fields": ["ROAD_NAME", "ROAD_NUMBER"]
+      },
+
+      "feedback": true
+    },
+    {
+    "id": "shire_boundary",
+    "name": "Tweed Shire Boundary",
+    "source": "data/Tweed_Shire_Boundary.geojson",
+    "visible": true,
+    "style": {
+        "mode": "simple",
+        "color": "#333333",
+        "weight": 1.5,
+        "opacity": 0.6,
+        "fillOpacity": 0
+    },
+    "popup": [],
+    "feedback": false
+}
+  ]
+}
