@@ -31,12 +31,24 @@
         "opacity": 1
     },
 
-      "popup": [
-        "ROAD_NAME",
-        "ROAD_NUMBER",
-        "DORAS_Typology",
-        "DORAS_Environ"
-      ],
+        "popup": [
+            {
+                "field": "ROAD_NAME",
+                "label": "Road name"
+            },
+            {
+                "field": "ROAD_NUMBER",
+                "label": "Road number"
+            },
+            {
+                "field": "DORAS_Typology",
+                "label": "Typology"
+            },
+            {
+                "field": "DORAS_Environ",
+                "label": "Environment"
+            }
+        ],
 
       "search": {
         "fields": ["ROAD_NAME", "ROAD_NUMBER"]
@@ -57,7 +69,11 @@
         "fillOpacity": 0
     },
     "popup": [],
-    "feedback": false
+    "feedback": false,
+
+    "search": {
+    "fields": []
+    }
 }
   ]
 }

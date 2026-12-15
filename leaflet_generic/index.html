@@ -103,7 +103,7 @@
             transition: background 0.15s, box-shadow 0.15s;
         }
 
-        #road-search {
+        #feature-search {
             position: absolute;
             top: 10px;
             left: 60px;
@@ -112,7 +112,7 @@
             font: 14px Arial, sans-serif;
         }
 
-        #road-search-input {
+        #feature-search-input {
             width: 100%;
             padding: 11px;
             border: 1px solid #aaa;
@@ -121,7 +121,7 @@
             box-sizing: border-box;
         }
 
-        #road-search-results {
+        #feature-search-results {
             background: white;
             max-height: 300px;
             overflow-y: auto;
@@ -129,11 +129,11 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
 
-        #road-search-results:empty {
+        #feature-search-results:empty {
             display: none;
         }
 
-        .road-search-result {
+        .feature-search-result {
             display: block;
             width: 100%;
             padding: 9px 12px;
@@ -144,8 +144,8 @@
             cursor: pointer;
         }
 
-        .road-search-result:hover,
-        .road-search-result:focus {
+        .feature-search-result:hover,
+        .feature-search-result:focus {
             background: #e8f2ff;
         }
 
@@ -482,15 +482,15 @@
 </div>
 
 
-<div id="road-search">
+<div id="feature-search">
     <input
         type="search"
-        id="road-search-input"
+        id="feature-search-input"
         placeholder="Search street name or road number..."
         aria-label="Search street name or road number"
         autocomplete="off"
     >
-    <div id="road-search-results"></div>
+    <div id="feature-search-results"></div>
 </div>
 
 <script>
@@ -677,7 +677,82 @@ function createLayerFilter(layerConfig) {
     };
 }
 
-function configureDorasFeature(feature, layer) {
+function indexSearchableFeature(feature, layer, layerConfig) {
+
+    const fields = layerConfig.search?.fields || [];
+
+    if (!fields.length) return;
+
+    const properties = feature.properties || {};
+
+    const values = fields
+        .map(field => String(properties[field] ?? '').trim());
+
+    // Ignore features without searchable values
+    if (!values.some(value => value !== '')) {
+        return;
+    }
+
+    searchableFeatures.push({
+        layerId: layerConfig.id,
+        layerName: layerConfig.name,
+        layer: layer,
+        properties: properties,
+        fields: fields,
+        values: values,
+        searchText: values.join(' ').toLowerCase()
+    });
+}
+
+function configureFeaturePopup(feature, layer, layerConfig) {
+
+    const fields = layerConfig.popup || [];
+
+    if (!fields.length) return;
+
+    const properties = feature.properties || {};
+    const popup = document.createElement('div');
+
+    fields.forEach(fieldConfig => {
+
+        // Support both simple field names and labelled fields
+        const field = typeof fieldConfig === 'string'
+            ? fieldConfig
+            : fieldConfig.field;
+
+        const label = typeof fieldConfig === 'string'
+            ? fieldConfig
+            : (fieldConfig.label || field);
+
+        if (!field) return;
+
+        const value = properties[field];
+
+        if (value === undefined ||
+            value === null ||
+            value === '') {
+            return;
+        }
+
+        const row = document.createElement('div');
+        const heading = document.createElement('strong');
+
+        heading.textContent = label + ': ';
+
+        row.appendChild(heading);
+        row.appendChild(
+            document.createTextNode(String(value))
+        );
+
+        popup.appendChild(row);
+    });
+
+    if (popup.hasChildNodes()) {
+        layer.bindPopup(popup);
+    }
+}
+
+function configureDorasFeature(feature, layer, layerConfig) {
 
     const p = feature.properties;
 
@@ -694,38 +769,10 @@ function configureDorasFeature(feature, layer) {
         highlightLegendTypology(null);
     });
 
-    // Add road to search index
-    searchableRoads.push({
-        name: String(p.ROAD_NAME ?? '').trim(),
-        number: String(p.ROAD_NUMBER ?? '').trim(),
-        typology: String(p.DORAS_Typology ?? 'Unclassified'),
-        layer: layer
-    });
+    // Add features to search index
+    indexSearchableFeature(feature, layer, layerConfig);
 
-    // Build road popup
-    const popup = document.createElement('div');
-
-    [
-        ['Road name', p.ROAD_NAME],
-        ['Road number', p.ROAD_NUMBER],
-        ['Typology', p.DORAS_Typology || 'Unclassified'],
-        ['Environment', p.DORAS_Environ || '']
-    ].forEach(([label, value]) => {
-
-        const row = document.createElement('div');
-        const heading = document.createElement('strong');
-
-        heading.textContent = label + ': ';
-
-        row.appendChild(heading);
-        row.appendChild(
-            document.createTextNode(String(value ?? ''))
-        );
-
-        popup.appendChild(row);
-    });
-
-    layer.bindPopup(popup);
+    
 
     // Open feedback form when a road is clicked
     layer.on('click', function(e) {
@@ -901,10 +948,19 @@ async function loadAdditionalLayers() {
                 categories
             ),
 
-            // Temporarily retain DORAS-specific behaviour
-            onEachFeature: isDoras
-                ? configureDorasFeature
-                : undefined
+            onEachFeature: function(feature, layer) {
+
+                // Configure popup from layers.json
+                configureFeaturePopup(feature, layer, layerConfig);
+
+                // Index configured search attributes
+                indexSearchableFeature(feature, layer, layerConfig);
+
+                // Retain specialised DORAS interactions temporarily
+                if (isDoras) {
+                    configureDorasFeature(feature, layer, layerConfig);
+                }
+            }
         });
 
         // Apply initial visibility
@@ -1337,55 +1393,76 @@ function highlightLegendTypology(typology) {
 
 
 
-    // Searchable road segments
-    const searchableRoads = [];
+    // Searchable features
+    const searchableFeatures = [];
 
-    const searchInput = document.getElementById('road-search-input');
-    const searchResults = document.getElementById('road-search-results');
+    const searchInput = document.getElementById('feature-search-input');
+    const searchResults = document.getElementById('feature-search-results');
 
-    function updateRoadSearch() {
+    function updateFeatureSearch() {
+
         const query = searchInput.value.trim().toLowerCase();
 
         searchResults.replaceChildren();
 
         if (!query) return;
 
-        const matches = searchableRoads
-            .filter(item =>
-                item.name.toLowerCase().includes(query) ||
-                item.number.toLowerCase().includes(query)
-            )
+        const matches = searchableFeatures
+            .filter(item => item.searchText.includes(query))
             .slice(0, 20);
 
         if (matches.length === 0) {
             const message = document.createElement('div');
             message.style.padding = '10px';
-            message.textContent = 'No matching roads';
+            message.textContent = 'No matching features';
             searchResults.appendChild(message);
             return;
         }
 
         matches.forEach(item => {
+
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = 'road-search-result';
+            button.className = 'feature-search-result';
+
+            // Display the configured search values
+            const description = item.values
+                .filter(value => value !== '')
+                .join(' | ');
 
             button.textContent =
-                `${item.name || 'Unnamed road'} ` +
-                `(${item.number || 'No road number'})` +
-                ` | ${item.typology}`;
+                `${description} (${item.layerName})`;
 
             button.addEventListener('click', () => {
-                const bounds = item.layer.getBounds();
 
-                if (bounds.isValid()) {
-                    map.fitBounds(bounds, {
-                        padding: [40, 40],
-                        maxZoom: 17
-                    });
+                // Handle lines and polygons
+                if (typeof item.layer.getBounds === 'function') {
+
+                    const bounds = item.layer.getBounds();
+
+                    if (bounds.isValid()) {
+                        map.fitBounds(bounds, {
+                            padding: [40, 40],
+                            maxZoom: 17
+                        });
+                    }
+
+                // Handle point markers
+                } else if (
+                    typeof item.layer.getLatLng === 'function'
+                ) {
+
+                    map.setView(
+                        item.layer.getLatLng(),
+                        Math.max(map.getZoom(), 15)
+                    );
                 }
 
-                item.layer.openPopup();
+                // Open popup if one exists
+                if (item.layer.getPopup()) {
+                    item.layer.openPopup();
+                }
+
                 searchResults.replaceChildren();
             });
 
@@ -1393,15 +1470,15 @@ function highlightLegendTypology(typology) {
         });
     }
 
-    searchInput.addEventListener('input', updateRoadSearch);
+    searchInput.addEventListener('input', updateFeatureSearch);
 
     // Prevent clicks and scrolling in search results moving the map
     L.DomEvent.disableClickPropagation(
-        document.getElementById('road-search')
+        document.getElementById('feature-search')
     );
 
     L.DomEvent.disableScrollPropagation(
-        document.getElementById('road-search')
+        document.getElementById('feature-search')
     );
 
 // Map extent layer, accessible to the legend
