@@ -8,12 +8,11 @@
       "initialExtent": true,
       "bringToFront": true,
       "exclude": {
-            "field": "DORAS_Typology",
-            "values": ["map extent"]
-        },
+        "field": "DORAS_Typology",
+        "values": ["map extent"]
+      },
 
-    
-    "classification": {
+      "classification": {
         "field": "DORAS_Typology",
         "catalogue": "data/DORAS_Typologies.json",
         "valueField": "Value",
@@ -23,10 +22,9 @@
         "guidancePageField": "GuidancePage",
         "guidanceTextField": "Guidance",
         "feedbackOptions": true
-    },
+      },
 
-
-       "style": {
+      "style": {
         "mode": "categorical",
         "field": "DORAS_Typology",
         "catalogue": "data/DORAS_Typologies.json",
@@ -37,102 +35,101 @@
         "unclassifiedColour": "#E8DDB5",
         "weight": 4,
         "opacity": 1
-    },
+      },
 
-            "legend": {
-            "enabled": true,
-            "title": "DORAS Typologies",
-            "mode": "categorical",
-            "groupField": "StreetEnvironment",
-            "labelField": "Value",
-            "colourField": "HexColour",
-            "sortField": "SortOrder",
-            "guidanceDocument": "TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf",
-            "guidancePageField": "GuidancePage",
-            "guidanceTextField": "Guidance",
-            "collapsibleGroups": false
-            
+      "legend": {
+        "enabled": true,
+        "title": "DORAS Typologies",
+        "mode": "categorical",
+        "groupField": "StreetEnvironment",
+        "labelField": "Value",
+        "colourField": "HexColour",
+        "sortField": "SortOrder",
+        "guidanceDocument": "TS 0066_1.00_Design of roads and street with bookmarks_opt.pdf",
+        "guidancePageField": "GuidancePage",
+        "guidanceTextField": "Guidance",
+        "collapsibleGroups": false
+      },
+
+      "popup": [
+        {
+          "field": "ROAD_NAME",
+          "label": "Road name"
         },
-
-        "popup": [
-            {
-                "field": "ROAD_NAME",
-                "label": "Road name"
-            },
-            {
-                "field": "ROAD_NUMBER",
-                "label": "Road number"
-            },
-            {
-                "field": "DORAS_Typology",
-                "label": "Typology"
-            },
-            {
-                "field": "DORAS_Environ",
-                "label": "Environment"
-            }
-        ],
-
-        "interactions": {
-            "highlightLegend": true,
-            "clickAction": "feedback"
+        {
+          "field": "ROAD_NUMBER",
+          "label": "Road number"
         },
+        {
+          "field": "DORAS_Typology",
+          "label": "Typology"
+        },
+        {
+          "field": "DORAS_Environ",
+          "label": "Environment"
+        }
+      ],
+
+      "interactions": {
+        "highlightLegend": true,
+        "clickAction": "feedback"
+      },
 
       "search": {
         "fields": ["ROAD_NAME", "ROAD_NUMBER"]
       },
 
-        "feedback": {
-            "enabled": true,
-            "fields": {
-                "name": "ROAD_NAME",
-                "classification": "DORAS_Typology"
-            }
+      "feedback": {
+        "enabled": true,
+        "fields": {
+          "name": "ROAD_NAME",
+          "classification": "DORAS_Typology"
         }
+      }
     },
     {
-        "id": "map_extent",
-        "name": "Map extent",
-        "source": "data/DORAS_MapExtent.geojson",
-        "visible": true,
-        "showInLayerControl": true,
-        "style": {
-            "mode": "simple",
-            "color": "#D3D3D3",
-            "weight": 2,
-            "opacity": 1
-        },
-        "legend": {
-            "enabled": false
-        },
-        "popup": [],
-        "feedback": false
+      "id": "map_extent",
+      "name": "Map extent",
+      "source": "data/DORAS_MapExtent.geojson",
+      "visible": true,
+      "showInLayerControl": true,
+      "style": {
+        "mode": "simple",
+        "color": "#D3D3D3",
+        "weight": 2,
+        "opacity": 1
+      },
+      "legend": {
+        "enabled": false
+      },
+      "popup": [],
+      "feedback": false
     },
     {
-    "id": "shire_boundary",
-    "name": "Tweed Shire Boundary",
-    "source": "data/Tweed_Shire_Boundary.geojson",
-    "visible": true,
-    "showInLayerControl": true,
-    "style": {
+      "id": "shire_boundary",
+      "name": "Tweed Shire Boundary",
+      "source": "data/Tweed_Shire_Boundary.geojson",
+      "visible": true,
+      "showInLayerControl": true,
+      "style": {
         "mode": "simple",
         "color": "#333333",
         "weight": 1.5,
         "opacity": 0.6,
         "fillOpacity": 0
-    },
-    "legend": {
-    "enabled": false,
-    "title": "Tweed Shire Boundary",
-    "mode": "simple",
-    "label": "Shire boundary"
-    },
-    "popup": [],
-    "feedback": false,
+      },
+      "legend": {
+        "enabled": false,
+        "title": "Tweed Shire Boundary",
+        "mode": "simple",
+        "label": "Shire boundary"
+      },
+      "popup": [],
+      "feedback": false,
 
-    "search": {
-    "fields": []
+      "search": {
+        "fields": []
+      }
     }
-}
   ]
 }

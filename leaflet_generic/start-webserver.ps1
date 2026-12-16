@@ -1,5 +1,5 @@
-# DORAS local development server
-# run this in powershell to start the local server for DORAS development:
+# local development server
+# run this in powershell to start the local server for development:
 $env:HOST = "127.0.0.1"
 $env:PORT = "3002"
 

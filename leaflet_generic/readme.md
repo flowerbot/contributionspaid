@@ -12,16 +12,33 @@ A reusable Leaflet mapping application developed from the DORAS Road Classificat
 - **Form configuration:** Custom labels, required fields, placeholders, read-only fields and optional privacy notices.
 - **Generic feedback storage:** Node.js API stores arbitrary form responses as JSON within CSV records.
 - **Feedback mapping:** Submitted feedback appears as map markers with dynamically generated popups and configurable field visibility.
+- **Configurable basemaps:** Esri Light Gray Canvas with reference labels
+  or OpenStreetMap, selected through `config.js`.
+- **Layer-aware legend highlighting:** Supports multiple classified layers
+  without conflicts between identical category names.
 
 ### Configuration
 
+### Application Files
+
 | File | Purpose |
 |------|---------|
-| `config.js` | Application settings, feedback forms and API configuration |
-| `layers.json` | Layer sources, styling, classifications, legends and interactions |
-| Classification JSON | Category definitions, colours, ordering and guidance references |
-| `index.html` | Leaflet interface and application JavaScript |
-| Node.js server | Local feedback submission, storage and retrieval |
+| `index.html` | HTML structure and application interface |
+| `styles.css` | Application styling, including basemap-specific styles |
+| `app.js` | Leaflet mapping, layers, legends, search and feedback functionality |
+| `config.js` | Application settings, basemap selection and feedback form definitions |
+| `layers.json` | GeoJSON sources, styling, classifications, legends and interactions |
+| `server.js` | Local Node.js feedback service for development and testing |
+| `data/` | GeoJSON datasets, classification catalogues and sample feedback |
+
+### Documentation
+
+- [Deployment Guide](DEPLOYMENT_README.md)  
+  Hosting requirements, production API integration and deployment considerations.
+
+- [Layer Configuration Guide](LAYERS_CONFIG_GUIDE.md)  
+  Adding GeoJSON layers, configuring styles, classifications, legends,
+  popups, search and feedback attribute mappings.
 
 
 ### Setup and Installation
@@ -43,6 +60,11 @@ git clone https://github.com/flowerbot/contributionspaid.git
 Open the folder containing the generic Leaflet application.
 
 #### 2. Configure the application
+
+The default basemap is selected in `config.js`:
+
+```javascript
+basemap: "esri"
 
 Edit `config.js` to configure:
 
@@ -113,6 +135,32 @@ feedback: {
 }
 ```
 
+#### Feedback validation and privacy
+
+The local Node.js server validates submitted feedback against the
+field definitions in `config.js`.
+
+Validation includes:
+
+- Permitted field identifiers
+- Required fields
+- Maximum field lengths
+- Geographic coordinate ranges
+- Request size limits
+- JSON request structure
+
+Feedback records retain all submitted fields in storage.
+
+The public `GET /feedback` endpoint excludes fields configured with
+`showInPopup: false`.
+
+The server loads its own trusted field configuration rather than
+accepting visibility settings from the browser.
+
+These controls are implemented in the local development server.
+Any replacement production API must independently enforce equivalent
+validation and privacy rules.
+
 #### Local feedback mode
 
 When the local feedback service is available:
@@ -121,11 +169,6 @@ When the local feedback service is available:
 - `POST /feedback` saves submitted feedback.
 - `GET /feedback` retrieves saved feedback for display on the map.
 
-Feedback is stored in a CSV file containing:
-
-```text
-SubmittedAt,Latitude,Longitude,LayerId,FieldsJson
-```
 
 The `FieldsJson` column contains the configured form responses as JSON.
 
@@ -154,8 +197,11 @@ The local Node.js server is intended for development and testing.
 - Use Ctrl + Shift + R to force a browser refresh if changes are not appearing.
 - Preserve a working version before making significant changes.
 - Do not publish locally stored feedback CSV files or sensitive configuration data to the public repository.
-- Fields hidden from map popups are still returned by the current feedback API. Server-side filtering is required before using the application to collect personal information.
-
+- The local feedback API filters public responses using the configured
+  `showInPopup` settings.
+- Production APIs must implement their own server-side validation and
+  privacy controls.
+- Do not publish actual feedback CSV files or sensitive configuration data.
 
 ### Feedback Storage
 
@@ -167,11 +213,39 @@ The `FieldsJson` column accommodates changes to feedback forms without modifying
 
 ### Current Status
 
-The generic mapping, classification, legend, dynamic feedback form, submission, storage and popup functionality have been implemented and tested using DORAS data.
+The application has been developed and tested using DORAS road
+classification data.
+
+Implemented functionality includes:
+
+- Configurable Esri and OpenStreetMap basemaps
+- Multiple GeoJSON layers
+- Simple and categorical styling
+- Classification catalogues and grouped legends
+- Layer-aware legend highlighting
+- Configurable feature search and popups
+- Dynamic feedback forms supporting multiple dropdowns
+- Configurable feature attribute mappings
+- Local feedback submission and CSV storage
+- Server-side field validation and privacy filtering
+- Demonstration feedback for static hosting
+- Separate HTML, CSS and JavaScript files
+
+The application is being prepared for reuse with other mapping datasets.
 
 ### Remaining Development
 
-- **Privacy:** Exclude sensitive feedback fields from public API responses. Currently, `showInPopup: false` only hides fields visually.
-- **Configuration:** Complete integration of feedback visibility settings and generic feature attribute mappings.
-- **Code cleanup:** Remove remaining DORAS-specific variables and make legend highlighting layer-aware.
-- **Maintainability:** Extract JavaScript into a separate `app.js` file and expand configuration documentation.
+- **Genericity testing:** Test with a second, unrelated classified
+  GeoJSON dataset to verify multiple layer configurations.
+
+- **Documentation:** Complete the layer configuration guide and
+  update production deployment instructions.
+
+- **Production API:** Document the feedback API contract, including
+  validation, public field filtering and storage requirements.
+
+- **Security:** Complete a final review of static-file access and
+  private data handling before public distribution.
+
+- **Deployment:** Move the application into a dedicated GitHub
+  repository when ready.
